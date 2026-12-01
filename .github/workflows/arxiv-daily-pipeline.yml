@@ -107,6 +107,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Create QQ preview for a test run
+        if: steps.pipeline.outputs.result == 'test'
+        env:
+          REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
+        run: |
+          python -m scripts.qq_daily_report --date "$REPORT_DATE" --docs-dir "$RUNNER_TEMP/arxiv-report/docs" \
+            > "$RUNNER_TEMP/arxiv-report/qq-preview.txt"
+
       - name: Upload this report
         if: steps.pipeline.outputs.result == 'generated' || steps.pipeline.outputs.result == 'test'
         uses: actions/upload-artifact@v7
@@ -138,7 +146,12 @@ jobs:
             echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          first_report=false
           if [[ "$RESULT" == generated ]]; then
+            report_file="docs/daily_${REPORT_DATE}.html"
+            if [[ -n "$(git diff --cached --diff-filter=A --name-only -- "$report_file")" ]]; then
+              first_report=true
+            fi
             message="自动生成: arXiv 日报 $REPORT_DATE [TeX + HTML]"
           else
             message="更新 arXiv 公告检查时间"
@@ -148,6 +161,60 @@ jobs:
               commit -m "$message"
           git push origin HEAD:refs/heads/main
           echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "first_report=$first_report" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Select QQ bulletin
+        id: qq_plan
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          github.event_name == 'schedule' &&
+          github.run_attempt == '1' &&
+          (steps.publish.outputs.first_report == 'true' ||
+          (steps.pipeline.outputs.result == 'unchanged' && steps.pipeline.outputs.paper_count == '0'))
+        env:
+          REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
+          SOURCE_DATE: ${{ steps.pipeline.outputs.source_date }}
+          FIRST_REPORT: ${{ steps.publish.outputs.first_report }}
+          QQ_CONFIGURED: ${{ secrets.QQ_BOT_APP_ID != '' && secrets.QQ_BOT_APP_SECRET != '' && secrets.QQ_BOT_GROUP_OPENID != '' }}
+        run: |
+          today="$(TZ=Asia/Shanghai date +%F)"
+          if [[ "$SOURCE_DATE" != "$today" && ( "$FIRST_REPORT" != true || "$REPORT_DATE" != "$today" ) ]]; then
+            echo "mode=stale" >> "$GITHUB_OUTPUT"
+          elif [[ "$QQ_CONFIGURED" != true ]]; then
+            echo "mode=unconfigured" >> "$GITHUB_OUTPUT"
+          elif [[ "$FIRST_REPORT" == true ]]; then
+            echo "mode=report" >> "$GITHUB_OUTPUT"
+          elif [[ ! -e "docs/daily_${REPORT_DATE}.html" ]]; then
+            echo "mode=no-new" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Wait for the public report
+        id: qq_pages
+        if: steps.qq_plan.outputs.mode == 'report'
+        continue-on-error: true
+        timeout-minutes: 9
+        env:
+          REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
+          PUBLISHED_COMMIT: ${{ steps.publish.outputs.commit }}
+        run: python -m scripts.qq_pages_release --date "$REPORT_DATE" --commit "$PUBLISHED_COMMIT"
+
+      - name: Send QQ bulletin
+        id: qq_send
+        if: steps.qq_plan.outputs.mode == 'no-new' || steps.qq_pages.outcome == 'success'
+        continue-on-error: true
+        env:
+          REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
+          QQ_MODE: ${{ steps.qq_plan.outputs.mode }}
+          QQ_BOT_APP_ID: ${{ secrets.QQ_BOT_APP_ID }}
+          QQ_BOT_APP_SECRET: ${{ secrets.QQ_BOT_APP_SECRET }}
+          QQ_BOT_GROUP_OPENID: ${{ secrets.QQ_BOT_GROUP_OPENID }}
+        run: |
+          args=(--date "$REPORT_DATE" --greeting-date "$(TZ=Asia/Shanghai date +%F)" --send)
+          if [[ "$QQ_MODE" == no-new ]]; then
+            args+=(--no-new-articles)
+          fi
+          python -m scripts.qq_daily_report "${args[@]}"
 
       - name: Create workflow summary
         if: always()
@@ -157,6 +224,9 @@ jobs:
           REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
           PAPER_COUNT: ${{ steps.pipeline.outputs.paper_count }}
           PUSHED: ${{ steps.publish.outputs.pushed }}
+          QQ_MODE: ${{ steps.qq_plan.outputs.mode }}
+          QQ_PAGES: ${{ steps.qq_pages.outcome }}
+          QQ_SEND: ${{ steps.qq_send.outcome }}
           JOB_STATUS: ${{ job.status }}
         run: |
           {
@@ -176,5 +246,16 @@ jobs:
             esac
             if [[ "$PUSHED" == true ]]; then
               echo "- 已推送到 main"
+            fi
+            if [[ "$QQ_SEND" == success ]]; then
+              echo "- QQ 已受理本次播报"
+            elif [[ "$QQ_SEND" == failure ]]; then
+              echo "- QQ 发送失败或未确认，请查看发送步骤。重跑本工作流不会重发"
+            elif [[ "$QQ_PAGES" == failure ]]; then
+              echo "- QQ 未发送，等待公开日报超时或页面校验失败"
+            elif [[ "$QQ_MODE" == unconfigured ]]; then
+              echo "- QQ 未发送，仓库尚未配置全部 QQ Secrets"
+            elif [[ "$QQ_MODE" == stale ]]; then
+              echo "- QQ 未发送，公告批次不在当前播报日期范围内"
             fi
           } >> "$GITHUB_STEP_SUMMARY"

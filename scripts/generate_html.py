@@ -354,6 +354,31 @@ def read_canonical_filename(content: str) -> str | None:
     return None
 
 
+def parse_daily_report(content: str, filename: str, publication_date: datetime.date) -> tuple[dict, str | None]:
+    """Read the statistics, featured papers, and canonical filename of one edition."""
+    category_counts = {
+        unescape(category.strip()): int(count)
+        for category, count in re.findall(
+            r'<div\s+class="counter-category"[^>]*>([^<]+)</div>\s*'
+            r'<div\s+class="counter-value"[^>]*>(\d+)</div>',
+            content,
+        )
+    }
+    total = category_counts.pop("总计", sum(category_counts.values()))
+    featured_papers = {
+        paper_id: (unescape(title), unescape(authors))
+        for paper_id, title, authors in FEATURED_PAPER_RE.findall(content)
+    }
+    return {
+        "date": publication_date,
+        "filename": filename,
+        "total_papers": total,
+        "featured_papers": featured_papers,
+        "category_counts": category_counts,
+        "alias_dates": [],
+    }, read_canonical_filename(content)
+
+
 def scan_existing_daily_files(output_dir: Path = DOCS_DIR) -> List[Dict[str, Any]]:
     """扫描已有的每日报告文件，兼容历史归档的 HTML。"""
     reports = {}
@@ -368,30 +393,10 @@ def scan_existing_daily_files(output_dir: Path = DOCS_DIR) -> List[Dict[str, Any
             continue
 
         content = file_path.read_text(encoding="utf-8")
-        canonical_filename = read_canonical_filename(content)
+        report, canonical_filename = parse_daily_report(content, file_path.name, publication_date)
         if canonical_filename and canonical_filename != file_path.name:
             canonical_links[file_path.name] = canonical_filename
-        category_counts = {
-            unescape(category.strip()): int(count)
-            for category, count in re.findall(
-                r'<div\s+class="counter-category"[^>]*>([^<]+)</div>\s*'
-                r'<div\s+class="counter-value"[^>]*>(\d+)</div>',
-                content,
-            )
-        }
-        total = category_counts.pop("总计", sum(category_counts.values()))
-        featured_papers = {
-            paper_id: (unescape(title), unescape(authors))
-            for paper_id, title, authors in FEATURED_PAPER_RE.findall(content)
-        }
-        reports[file_path.name] = {
-            "date": publication_date,
-            "filename": file_path.name,
-            "total_papers": total,
-            "featured_papers": featured_papers,
-            "category_counts": category_counts,
-            "alias_dates": [],
-        }
+        reports[file_path.name] = report
 
     canonical_links = {
         source: target for source, target in canonical_links.items() if target in reports
