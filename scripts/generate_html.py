@@ -135,30 +135,33 @@ def generate_keywords_html(keywords: List[str]) -> str:
             html_items.append(f'<li class="config-item">{escape_html(keyword)}</li>')
     
     return "\n".join(html_items)
-    
+
+
+def category_anchor(category: str) -> str:
+    return escape_html(category.replace(".", "-"))
+
+
 def generate_counter_section(categorized_papers: Dict[str, List[Dict]]) -> str:
     """生成论文统计部分的HTML"""
     counter_html = []
-    
-    # 计算各学科论文数量
     for category, papers in categorized_papers.items():
-        count = len(papers)
+        tag = "a" if papers else "div"
+        link = f' href="#{category_anchor(category)}"' if papers else ""
         counter_html.append(f'''
-        <div class="counter-item">
+        <{tag} class="counter-item"{link}>
             <div class="counter-category">{escape_html(category)}</div>
-            <div class="counter-value">{count}</div>
-        </div>
+            <div class="counter-value">{len(papers)}</div>
+        </{tag}>
         ''')
-    
-    # 计算总计
+
     total_papers = sum(len(papers) for papers in categorized_papers.values())
     counter_html.append(f'''
-    <div class="counter-item counter-total">
+    <a class="counter-item counter-total" href="#papers">
         <div class="counter-category">总计</div>
         <div class="counter-value">{total_papers}</div>
-    </div>
+    </a>
     ''')
-    
+
     return "\n".join(counter_html)
 
 
@@ -171,24 +174,7 @@ def generate_selection_section(categorized_papers: Dict[str, List[Dict]]) -> str
             continue
 
         selection_html.append(f'<h3>{escape_html(category)}</h3>')
-        for paper in category_selected:
-            paper_id = quote(paper["id"], safe="/.")
-            title = escape_html(paper.get('title', '无标题'))
-            authors = escape_html(format_authors(paper.get('authors', [])))
-
-            selection_html.append(f'''
-            <div class="paper-item">
-                <div class="paper-title">
-                    <a href="https://arxiv.org/abs/{paper_id}" target="_blank">{title}</a>
-                    <span class="selection-badge">⭐ 精选</span>
-                </div>
-                <div class="paper-authors">{authors}</div>
-                <div class="paper-categories">
-                    {generate_category_tags(paper.get('categories', []))}
-                </div>
-                <a class="paper-detail-link" href="#paper-{paper_id}">查看中文摘要</a>
-            </div>
-            ''')
+        selection_html.extend(generate_paper_html(paper, include_anchor=False) for paper in category_selected)
 
     return "\n".join(selection_html) if selection_html else '<p>今日无精选论文</p>'
 
@@ -210,7 +196,7 @@ def generate_category_tags(categories: List[str]) -> str:
 
 def generate_category_nav(categorized_papers: Dict[str, List[Dict]]) -> str:
     return "\n".join(
-        f'<a href="#{escape_html(category.replace(".", "-"))}">{escape_html(category)}'
+        f'<a href="#{category_anchor(category)}">{escape_html(category)}'
         f' <span>{len(papers)}</span></a>'
         for category, papers in categorized_papers.items()
         if papers
@@ -225,7 +211,7 @@ def generate_category_sections(categorized_papers: Dict[str, List[Dict]]) -> str
             continue
 
         sorted_papers = sorted(papers, key=lambda x: not x.get('selected', False))
-        section_id = escape_html(category.replace(".", "-"))
+        section_id = category_anchor(category)
         category_sections.append(f'<section id="{section_id}" class="category-section">')
         category_sections.append(f'<h3 class="category-title">{escape_html(category)}</h3>')
         category_sections.append('<div class="paper-list">')
@@ -235,7 +221,7 @@ def generate_category_sections(categorized_papers: Dict[str, List[Dict]]) -> str
     return "\n".join(category_sections)
 
 
-def generate_paper_html(paper: Dict) -> str:
+def generate_paper_html(paper: Dict, *, include_anchor: bool = True) -> str:
     """生成单篇论文的HTML"""
     paper_id = quote(paper["id"], safe="/.")
     title = escape_html(paper.get('title', '无标题'))
@@ -246,9 +232,10 @@ def generate_paper_html(paper: Dict) -> str:
     
     # 中文摘要中的公式由浏览器渲染。
     comment_html = process_latex_in_comment(comment)
+    anchor = f' id="paper-{paper_id}"' if include_anchor else ""
     
     html = f'''
-    <div id="paper-{paper_id}" class="paper-item">
+    <div{anchor} class="paper-item">
         <div class="paper-title">
             <a href="https://arxiv.org/abs/{paper_id}" target="_blank">{title}</a>
     '''
@@ -267,7 +254,7 @@ def generate_paper_html(paper: Dict) -> str:
     if comment_html:
         html += f'''
         <details class="paper-comment">
-            <summary>中文摘要</summary>
+            <summary>摘要</summary>
             <div>{comment_html}</div>
         </details>
         '''
@@ -280,7 +267,7 @@ def process_latex_in_comment(comment: str) -> str:
     """将中文摘要作为文本插入页面，KaTeX 在浏览器中识别公式分隔符。"""
     comment = (comment or "").strip()
     if not comment or comment.startswith(("API错误", "API响应格式错误")):
-        return "中文摘要暂不可用。"
+        return "摘要暂不可用。"
     return escape_html(comment)
     
 def load_categorized_papers() -> Dict[str, List[Dict]]:
