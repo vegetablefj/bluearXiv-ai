@@ -66,7 +66,46 @@ class PublicationTests(unittest.TestCase):
         self.fetch = contexts.enter_context(
             patch.object(pipeline, "fetch_latest_issue", return_value=(SOURCE_DATE, {"math.AG": [PAPER]}))
         )
-        self.args = Namespace(date=None, cache_dir=None, cache_output_dir=None, artifact_dir=None, test_mode=False)
+        self.args = Namespace(
+            date=None, scheduled_date=None, cache_dir=None, cache_output_dir=None, artifact_dir=None, test_mode=False
+        )
+
+    def test_scheduled_check_waits_when_latest_announcement_is_stale(self):
+        self.args.scheduled_date = date(2026, 11, 27)
+        with patch.object(pipeline, "run_script") as run_script:
+            pipeline.run(self.args)
+        run_script.assert_not_called()
+        pipeline.set_output.assert_called_once_with(source_date=SOURCE_DATE, result="waiting")
+        self.assertEqual(self.index.read_text(encoding="utf-8"), "previous index")
+        self.assertFalse(self.state.exists())
+
+    def test_scheduled_fallback_keeps_the_first_published_issue(self):
+        self.args.scheduled_date = SOURCE_DATE
+        pipeline.write_json(self.state, {**pipeline.issue_metadata(SOURCE_DATE, [PAPER]), "report_date": EDITION})
+        report = self.docs / f"daily_{EDITION}.html"
+        report.write_text("published edition", encoding="utf-8")
+        with patch.object(pipeline, "run_script") as run_script:
+            pipeline.run(self.args)
+        run_script.assert_not_called()
+        pipeline.set_output.assert_called_with(result="unchanged")
+        self.assertEqual(report.read_text(encoding="utf-8"), "published edition")
+        self.assertEqual(self.index.read_text(encoding="utf-8"), "previous index")
+
+    def test_scheduled_check_publishes_when_todays_announcement_arrives(self):
+        self.args.scheduled_date = SOURCE_DATE
+
+        def generate(raw_dir, docs, edition, source_date, checked_at_args, test_mode):
+            self.assertEqual((str(edition), source_date), (EDITION, SOURCE_DATE))
+            (docs / f"daily_{edition}.html").write_text("new edition", encoding="utf-8")
+            tex = raw_dir / "new.tex"
+            tex.write_text("new TeX", encoding="utf-8")
+            return tex
+
+        with patch.object(pipeline, "generate_report", side_effect=generate):
+            pipeline.run(self.args)
+        pipeline.set_output.assert_called_with(result="generated")
+        self.assertEqual(pipeline.read_json(self.state)["source_date"], SOURCE_DATE.isoformat())
+        self.assertEqual((self.docs / f"daily_{EDITION}.html").read_text(encoding="utf-8"), "new edition")
 
     def test_duplicate_updates_check_time_without_running_ai(self):
         metadata = pipeline.issue_metadata(SOURCE_DATE, [PAPER])

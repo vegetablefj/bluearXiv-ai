@@ -174,6 +174,10 @@ def run(args):
 
     source_date = parse_date(issue['source_date'])
     edition = source_date + timedelta(days=1)
+    if args.scheduled_date and source_date != args.scheduled_date:
+        set_output(source_date=source_date, result='waiting')
+        print(f"当前 arXiv 批次是 {source_date}，等待北京时间 {args.scheduled_date} 的批次。")
+        return
     if args.date and args.date != edition:
         raise ValueError(f"请求的日报日期是 {args.date}，当前源公告对应北京时间 {edition}")
     set_output(report_date=edition, source_date=source_date, paper_count=len(papers))
@@ -193,6 +197,10 @@ def run(args):
         and (DOCS / f"daily_{previous['report_date']}.html").is_file()
         and (ROOT / 'latest.tex').is_file()
     )
+    if args.scheduled_date and same_issue:
+        set_output(result='unchanged')
+        print('当天批次已经发布。')
+        return
     existing = None if previous or args.test_mode else legacy_edition(source_date, papers)
     unchanged = not papers or same_issue or existing
     if not args.test_mode and not unchanged:
@@ -247,6 +255,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--date', type=parse_date, help='预期的北京时间日报日期 (YYYY-MM-DD)')
+    parser.add_argument('--scheduled-date', type=parse_date, help='定时检查要求的当天 arXiv 批次日期 (YYYY-MM-DD)')
     parser.add_argument('--cache-dir', type=Path, help='从指定目录读取同一次运行的源公告缓存')
     parser.add_argument('--cache-output-dir', type=Path, help='写入本次成功抓取的源公告缓存')
     parser.add_argument('--artifact-dir', type=Path, help='保存本次生成的 TeX、HTML 文件')

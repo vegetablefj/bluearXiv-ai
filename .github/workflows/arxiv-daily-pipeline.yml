@@ -2,7 +2,9 @@ name: arXiv Daily Paper Pipeline (TeX + HTML)
 
 on:
   schedule:
-    - cron: '0 4 * * 1-5'  # 北京时间周一至周五 12:00
+    - cron: '23 5 * * 1-5'   # 北京时间 13:23
+    - cron: '23 8 * * 1-5'   # 北京时间 16:23
+    - cron: '23 12 * * 1-5'  # 北京时间 20:23
   workflow_dispatch:
     inputs:
       date:
@@ -85,6 +87,15 @@ jobs:
           TEST_MODE: ${{ inputs.test_mode }}
         run: |
           args=(--artifact-dir "$RUNNER_TEMP/arxiv-report")
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            read -r check_date check_time <<< "$(TZ=Asia/Shanghai date '+%F %H%M')"
+            if [[ "$check_time" < 1323 ]]; then
+              echo "result=waiting" >> "$GITHUB_OUTPUT"
+              echo "尚未到北京时间 13:23，跳过延迟触发的定时任务。"
+              exit 0
+            fi
+            args+=(--scheduled-date "$check_date")
+          fi
           if [[ "$SKIP_FETCH" == true ]]; then
             args+=(--cache-dir "$RUNNER_TEMP/arxiv-cache")
           else
@@ -125,7 +136,9 @@ jobs:
           retention-days: 7
 
       - name: Publish successful results to main
-        if: github.ref == 'refs/heads/main' && !inputs.test_mode
+        if: >-
+          github.ref == 'refs/heads/main' && !inputs.test_mode &&
+          (steps.pipeline.outputs.result == 'generated' || steps.pipeline.outputs.result == 'unchanged')
         id: publish
         env:
           RESULT: ${{ steps.pipeline.outputs.result }}
@@ -171,7 +184,8 @@ jobs:
           github.event_name == 'schedule' &&
           github.run_attempt == '1' &&
           (steps.publish.outputs.first_report == 'true' ||
-          (steps.pipeline.outputs.result == 'unchanged' && steps.pipeline.outputs.paper_count == '0'))
+          (github.event.schedule == '23 12 * * 1-5' &&
+          steps.pipeline.outputs.result == 'unchanged' && steps.pipeline.outputs.paper_count == '0'))
         env:
           REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
           SOURCE_DATE: ${{ steps.pipeline.outputs.source_date }}
@@ -235,12 +249,17 @@ jobs:
             echo "- 工作流状态: $JOB_STATUS"
             if [[ -n "$SOURCE_DATE" ]]; then
               echo "- arXiv 公告日期: $SOURCE_DATE"
+            fi
+            if [[ -n "$REPORT_DATE" ]]; then
               echo "- 北京时间日报日期: $REPORT_DATE"
+            fi
+            if [[ -n "$PAPER_COUNT" ]]; then
               echo "- 源论文数: $PAPER_COUNT"
             fi
             case "$RESULT" in
               generated) echo "- 已生成 TeX 和 HTML 日报" ;;
               unchanged) echo "- 未发现需要生成的新日报" ;;
+              waiting) echo "- 本轮跳过。尚未到检查时段，或 arXiv 尚未提供当天批次" ;;
               test) echo "- 已生成测试预览" ;;
               *) echo "- 未完成日报处理" ;;
             esac
