@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="2026-12-05 的 arXiv 论文精选、学科统计和摘要。">
+    <title>2026-12-05 arXiv 论文日报 · bluearXiv</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --background: #f8f9fa;
+            --surface: #fff;
+            --text: #2c3e50;
+            --muted: #526477;
+            --primary: #236b9a;
+            --accent: #e8f4fc;
+            --border: #d7e0e8;
+            --font: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; background: var(--background); color: var(--text); font: 1rem/1.65 var(--font); }
+        a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+        a:hover { text-decoration-thickness: 2px; }
+        :focus-visible { outline: 2px solid #245e8a; outline-offset: 4px; }
+        h1, h2, h3, p { margin: 0; }
+        .shell { width: min(1060px, calc(100% - 3rem)); margin-inline: auto; }
+        .site-header { border-bottom: 1px solid var(--border); background: var(--surface); }
+        .site-bar { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+        .brand { flex: 0 0 auto; color: var(--text); font-size: 1.15rem; font-weight: 760; letter-spacing: -.045em; text-decoration: none; }
+        .site-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem 1.4rem; font-size: .88rem; }
+        .site-nav a { color: var(--muted); text-decoration: none; }
+        .site-nav a:hover { text-decoration: underline; }
+        main { padding-block: clamp(1.5rem, 4vw, 3.25rem) 3rem; }
+
+        .edition {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: .6rem 2rem;
+            padding: clamp(1.5rem, 5vw, 3rem);
+            border-radius: 1.15rem;
+            color: var(--text);
+            background: var(--accent);
+        }
+        .edition h1 { font-size: 1rem; color: var(--primary); font-weight: 650; }
+        .edition-date { display: block; margin-top: .3rem; font-size: clamp(2rem, 6.5vw, 3.7rem); line-height: 1.18; letter-spacing: -.05em; font-weight: 740; }
+        .source-date { color: var(--muted); font-size: .87rem; }
+        .section { margin-top: 2.4rem; scroll-margin-top: 1rem; }
+        .section-title { margin-bottom: .72rem; font-size: clamp(1.3rem, 3vw, 1.65rem); letter-spacing: -.035em; }
+
+        .counter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: .55rem; }
+        .counter-item { min-width: 0; padding: .72rem .9rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface); }
+        .counter-total { background: var(--accent); }
+        a.counter-item { display: block; text-decoration: none; }
+        a.counter-item:hover { border-color: #8ea7c1; }
+        a.counter-item:hover .counter-category { text-decoration: underline; }
+        .counter-category { color: var(--muted); font-size: .79rem; overflow-wrap: anywhere; }
+        .counter-value { color: var(--primary); font-weight: 730; font-variant-numeric: tabular-nums; font-size: 1.3rem; }
+        .category-nav { display: flex; flex-wrap: wrap; gap: .44rem; margin: .4rem 0 1.3rem; }
+        .category-nav:empty { display: none; }
+        .category-nav a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; padding: .3rem .65rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--surface); font-size: .86rem; text-decoration: none; }
+        .category-nav a:hover { border-color: #8ea7c1; text-decoration: underline; }
+        .category-nav a span { color: var(--muted); font-size: .76rem; }
+        .category-section { scroll-margin-top: 1rem; margin-top: 1.3rem; }
+        .category-title, .paper-list > h3 { margin: .4rem 0 .1rem; color: var(--primary); font-size: 1rem; }
+        .paper-list { display: grid; gap: .55rem; }
+        .paper-item { min-width: 0; padding: .88rem 1rem; border: 1px solid var(--border); border-radius: .7rem; background: var(--surface); scroll-margin-top: 1rem; }
+        .paper-item:target { border-color: #4a6fa5; box-shadow: 0 0 0 2px var(--accent); }
+        .paper-title { font-weight: 680; font-size: .98rem; line-height: 1.45; overflow-wrap: anywhere; }
+        .paper-title a { color: var(--text); text-decoration: none; }
+        .paper-title a:hover { color: var(--primary); text-decoration: underline; }
+        .paper-authors { color: var(--muted); font-size: .86rem; margin-top: .22rem; }
+        .paper-categories { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .36rem; }
+        .category-tag, .config-item, .selection-badge { display: inline-block; padding: .1rem .38rem; border-radius: .28rem; font-size: .74rem; }
+        .category-tag, .config-item { color: var(--text); background: var(--accent); }
+        .selection-badge { padding: .17rem .4rem; margin-inline-start: .35rem; vertical-align: middle; background: #ffeaa7; color: #8c3e00; }
+        .paper-comment { margin-top: .63rem; border-top: 1px solid var(--border); padding-top: .55rem; color: var(--text); }
+        .paper-comment summary { font-size: .86rem; color: var(--primary); }
+        .paper-comment > div { margin-top: .48rem; font-size: .92rem; overflow-wrap: anywhere; }
+        .paper-comment .katex-display { margin-block: .55rem; padding-block: .2rem; overflow: auto; }
+        .paper-title .katex-display { text-align: left; overflow: auto; }
+
+        .settings { border-block: 1px solid var(--border); padding-block: .8rem; margin-top: 2.5rem; }
+        summary { font-weight: 680; cursor: pointer; }
+        .settings h3 { margin-top: .8rem; font-size: .88rem; }
+        .config-list { padding-left: 0; display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .35rem 0 .65rem; }
+        .site-footer { border-top: 1px solid var(--border); padding-block: 1.1rem 1.6rem; font-size: .82rem; color: var(--muted); }
+        .site-footer .shell { padding-inline-end: 2.8rem; }
+        .back-to-top {
+            position: fixed;
+            inset: auto .8rem .8rem auto;
+            display: grid;
+            place-items: center;
+            width: 2.7rem;
+            height: 2.7rem;
+            border-radius: .55rem;
+            background: #4a6fa5;
+            color: var(--surface);
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .back-to-top:hover { background: #3a5a80; }
+
+        @media (max-width: 640px) {
+            .shell { width: calc(100% - 1.5rem); }
+            .site-bar { min-height: 3.6rem; gap: .5rem; }
+            .site-nav { gap: .3rem .65rem; font-size: .78rem; }
+            .paper-item { padding-inline: .78rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+        }
+    </style>
+</head>
+<body id="top">
+    <header class="site-header">
+        <div class="shell site-bar">
+            <a class="brand" href="index.html" aria-label="bluearXiv 首页">bluearXiv</a>
+            <nav class="site-nav" aria-label="本期导航">
+                <a href="#counter">统计</a>
+                <a href="#selection">精选</a>
+                <a href="#papers">所有论文</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="shell">
+        <header class="edition">
+            <div>
+                <h1>arXiv 论文日报</h1>
+                <time class="edition-date" datetime="2026-12-05">2026-12-05</time>
+            </div>
+            <p class="source-date">arXiv 发布批次 <time datetime="2026-12-04">2026-12-04</time></p>
+        </header>
+
+        <section id="counter" class="section" aria-labelledby="counter-heading">
+            <h2 class="section-title" id="counter-heading">论文统计</h2>
+            <div class="counter-grid">
+
+        <a class="counter-item" href="#math-AG">
+            <div class="counter-category">math.AG</div>
+            <div class="counter-value">12</div>
+        </a>
+
+
+        <a class="counter-item" href="#math-RT">
+            <div class="counter-category">math.RT</div>
+            <div class="counter-value">5</div>
+        </a>
+
+
+        <a class="counter-item" href="#math-QA">
+            <div class="counter-category">math.QA</div>
+            <div class="counter-value">6</div>
+        </a>
+
+
+        <a class="counter-item" href="#others">
+            <div class="counter-category">others</div>
+            <div class="counter-value">17</div>
+        </a>
+
+
+    <a class="counter-item counter-total" href="#papers">
+        <div class="counter-category">总计</div>
+        <div class="counter-value">40</div>
+    </a>
+
+            </div>
+        </section>
+
+        <section id="selection" class="section" aria-labelledby="selection-heading">
+            <h2 class="section-title" id="selection-heading">精选论文</h2>
+            <div class="paper-list">
+                <h3>math.AG</h3>
+
+    <div class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05309" target="_blank">On the generalized Franchetta conjecture for double EPW sextics</a>
+    <span class="selection-badge">⭐ 精选</span>
+        </div>
+        <div class="paper-authors">Robert Laterveer</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们证明了双EPW六次体在余维3和余维4情形下的广义Franchetta猜想。也就是说，余维3和余维4的Chow群中一般定义的循环子群单射入上同调。特别地，这给出了Ferretti结果的一个新证明，该结果表明Beauville-Voisin猜想对Picard数为1的双EPW六次体成立。作为论证的副产品，我们在一个非常一般的Gushel-Mukai四重体的平方上显式构造了一个一般定义的2-循环，它在代数上是平凡的但在有理意义上非平凡。这意味着非常一般的Gushel-Mukai四重体不存在乘法性（在Shen-Vial意义下）的一般定义Chow-Künneth分解。</div>
+        </details>
+        </div>
+<h3>others</h3>
+
+    <div class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06085" target="_blank">From 5d Coulomb branch to isolated singularities: rank two and three SCFTs</a>
+    <span class="selection-badge">⭐ 精选</span>
+        </div>
+        <div class="paper-authors">Yi-Nan Wang</div>
+        <div class="paper-categories">
+            <span class="category-tag">hep-th</span>
+<span class="category-tag">math-ph</span>
+<span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>本文提出一种算法，该算法从5d $\mathcal{N}=1$ 超共形场论（SCFT）在M理论中的Coulomb分支数据（即三重相交数以及crepant resolution中紧除子及其粘合曲线的拓扑）出发，逐例导出该理论的孤立典范三维奇点的方程。在flop到零质量的一个相后，我们选取其闭腔的一条射线，使得沿该射线只有一个除子存活。沿此射线，奇点退化为该除子上的锥，其Hilbert级数由三重相交数给出，其方程由粘合曲线和爆破点的位置给出。当不存在合适的此类射线时，我们改用对角射线，沿该射线奇点退化为所有紧除子之并的反典范模型上的锥。如果所得锥不是孤立的，我们通过受其blow-up约束的高权项对其进行形变，以获得孤立奇点。将该算法应用于秩二和秩三的5d SCFT，我们得到了64个秩二和264个秩三SCFT的显式孤立奇点方程，远超完全交和环面奇点的情形。这些奇点的crepant resolution不含任何紧3-闭链，因此它们对应于实际的5d Coulomb分支。我们给出了这些5d SCFT的味对称性，并从孤立奇点的形变出发，对这些SCFT的Higgs分支维数作了部分分析。</div>
+        </details>
+        </div>
+            </div>
+        </section>
+
+        <section id="papers" class="section" aria-labelledby="papers-heading">
+            <h2 class="section-title" id="papers-heading">所有论文</h2>
+            <nav class="category-nav" aria-label="按学科跳转"><a href="#math-AG">math.AG <span>12</span></a>
+<a href="#math-RT">math.RT <span>5</span></a>
+<a href="#math-QA">math.QA <span>6</span></a>
+<a href="#others">others <span>17</span></a></nav>
+            <section id="math-AG" class="category-section">
+<h3 class="category-title">math.AG</h3>
+<div class="paper-list">
+
+    <div id="paper-2612.05309" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05309" target="_blank">On the generalized Franchetta conjecture for double EPW sextics</a>
+    <span class="selection-badge">⭐ 精选</span>
+        </div>
+        <div class="paper-authors">Robert Laterveer</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们证明了双EPW六次体在余维3和余维4情形下的广义Franchetta猜想。也就是说，余维3和余维4的Chow群中一般定义的循环子群单射入上同调。特别地，这给出了Ferretti结果的一个新证明，该结果表明Beauville-Voisin猜想对Picard数为1的双EPW六次体成立。作为论证的副产品，我们在一个非常一般的Gushel-Mukai四重体的平方上显式构造了一个一般定义的2-循环，它在代数上是平凡的但在有理意义上非平凡。这意味着非常一般的Gushel-Mukai四重体不存在乘法性（在Shen-Vial意义下）的一般定义Chow-Künneth分解。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04424" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04424" target="_blank">Torsion, quadratic refinements and covers in four-dimensional gauge theory II: Crane--Yetter invariants of pointed categories and torsion backgrounds</a>
+
+        </div>
+        <div class="paper-authors">Louis Hugo Brewis</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+<span class="category-tag">math-ph</span>
+<span class="category-tag">math.AT</span>
+<span class="category-tag">math.CT</span>
+<span class="category-tag">math.DG</span>
+<span class="category-tag">+1</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>对于由 Kirby 图给出的闭定向光滑四维流形，我们通过 2-柄的环绕矩阵来表达 \(H^2(X;\mathbb{Z}_N)\) 上的 Pontryagin 平方，包括具有非零 Bockstein 的类。作为推论，指向 ribbon 范畴 \(\mathcal{C}(\mathbb{Z}_N,q)\) 的 Crane--Yetter 不变量，以 Bärenz 和 Barrett 给出的形式，等于具有离散 theta 角的 \(\mathbb{Z}_N\) 二形式规范理论的配分函数。结合第一篇论文中该配分函数的闭式求值，这证明了 Bärenz 和 Barrett 的因子化猜想对所有循环指向范畴及其正交和成立，并求出了该猜想未解决的情形：若对称中心包含一个费米子，则其不变量在具有 Spin-\(\mathbb{Z}_N\) 结构的流形上为 \(|H^1(X;\mathbb{Z}_g)|\)，在所有其他流形上为零。随后我们解释为何只有二次部分携带权重，并证明一次部分通过 Bockstein 作为约化挠类中的背景场与二次部分耦合。在这样的背景下，理论在退化水平上的消失变为一个平移：对于偶相交形式，恰好有一类挠背景给出非零和。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04806" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04806" target="_blank">Algebraic surfaces of general type with $p_g=2q-3$</a>
+
+        </div>
+        <div class="paper-authors">Jiabin Du, Songbo Ling</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们证明：每一个满足 \(p_g(S)=2q(S)-3\) 且 \(q(S)\geq 6\) 的一般型极小曲面 \(S\) 都容许一个亏格至少为二的非有理纤维化，并满足 \(K_S^2=8\chi(\mathcal{O}_S)\)。结合 Mendes Lopes 与 Pardini 的工作，我们给出了满足 \(p_g(S)=2q(S)-3\) 且 \(q(S)\geq 6\) 的一般型极小曲面的完整分类。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05084" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05084" target="_blank">Refinements of Bernstein-Kushnirenko estimate after Philippon and Sombra</a>
+
+        </div>
+        <div class="paper-authors">Pinaki Mondal</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>Bernstein-Kushnirenko 定理以多项式的 Newton 多面体为参数，估计一般多项式系统在环面上的孤立解个数。当系统存在“无穷远解”时，该估计在“退化”情形下并不精确。在此类情形下，若能获得关于无穷远解的更多信息，则可能得到更精确的估计。Philippon 与 Sombra [2008] 考虑了如下情形：已知多项式沿坐标轴上每一点的（某一变体的）“Newton 图”，并给出了以“混合积分”表示的一般精确估计。我们讨论 Philippon 与 Sombra 问题的两种替代方法，它们导出了其估计的两种不同推广。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05189" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05189" target="_blank">Pythagoras Numbers of Ternary Forms</a>
+
+        </div>
+        <div class="paper-authors">Wenqi Zhu et al.</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+<span class="category-tag">math.AC</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>设 Sigma_2d 为次数为 2d 的实三元形式空间中的平方和锥。我们证明，对于每个 d &gt;= 2，Sigma_2d 的每个元素都是 d+1 个平方之和。结合 Scheiderer 的下界，这给出对所有 d &gt;= 2 有 py(3,2d) = d+1。证明结合了一个通过分次矩阵分解证明的二元指标引理、Gorenstein 理想的 Tor 计算以及平方和映射的边界指标几何。我们还证明了对于光滑模型四维簇 X = {(x,y) in P^2 x P^3 : x_1 y_1 + x_2 y_2 + x_3 y_3 = 0}，有 py(X) = 7。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05264" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05264" target="_blank">Three-Point Conformal Blocks in Type $A$ via Theta Bases and Laurent Phenomenon Algebras</a>
+
+        </div>
+        <div class="paper-authors">Jiarui Fei</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+<span class="category-tag">math.AC</span>
+<span class="category-tag">math.CO</span>
+<span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>对于 \(\mathrm{SL}_N\) 的每个主整权有序三元组，我们在每一层构造一个张量不变空间的 theta 基，使其适应三点共形块滤过。我们将共形块代数实现为上 Laurent 现象代数，并在构造中使用其变异图。对于 \(N\ge3\)，这些图将所有冻结截面均非零的轨迹与仿射半旋锥的一个开子集上的环面之积相互识别为内在镜像。这一比较给出了共形块开集上的 theta 函数，并通过将 Pfaffian 乘以单项式进行热带化，计算它们沿冻结除子的消没阶。对于 \(N\ge4\)，阈值层，即基向量出现的最小层，在索引该基的格上的三个整仿射坐标中为 \(x-\min\{0,y,u\}\)。对于每个这样的 \(N\)，我们给出权和某一层，使得去掉所得三个不等式中的任意一个都会增加格点计数。沿三价图粘合三点锥，得到 Manon 分解代数的环面退化，以及任意亏格稳定带点曲线上共形块维数的格点公式。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05298" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05298" target="_blank">Refined attractor Donaldson--Thomas invariants of local toric del Pezzo surfaces and local $\mathrm{PdP}_2$</a>
+
+        </div>
+        <div class="paper-authors">Yexu Xing</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+<span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>对于每个光滑环面 del Pezzo 曲面 $S$，我们计算了 $\operatorname{Tot}(K_S)$ 的一个带势箭图的精细吸引子 Donaldson--Thomas 不变量。这些不变量在顶点单模处等于 $1$，在全一向量（all-ones vector）的正整数倍处等于 $-y^3-b_2(S)y-y^{-1}$，而在所有其他非零次数处为零。对于弱 del Pezzo 曲面 $\mathrm{PdP}_2$，向其 $\mathrm{dP}_2$ 模型的形变产生了另外两族不变量为 $-y$ 的不变量，它们来自一个有向二-圈（oriented two-cycle）的奇数长度幂零链。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06104" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06104" target="_blank">Gizatullin&#x27;s problem for K3 surfaces in Fano threefolds</a>
+
+        </div>
+        <div class="paper-authors">Michela Artebani, Alice Garbagnati, Daniela Paiva</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们提出并研究Fano三维簇中反典范K3曲面上的Gizatullin问题的一个版本：给定光滑K3曲面 $S \in |-K_Y|$，我们问 $S$ 的哪些自同构由环绕三维簇 $Y$ 的双有理自映射诱导。我们首先描述三种几何情形，其中反典范K3曲面的对合由弱Fano三维簇的双有理对合产生，即超椭圆反典范模型、圆锥丛以及次数为一或二的del Pezzo纤维化。然后我们研究Fano三维簇沿包含于反典范K3截面中的曲线的爆破，并利用保体积Sarkisov程序获得能够引发此类双有理变换的曲线的数值限制。作为推论，当 $Y$ 的Picard数为1且 $S$ 的Picard数为2时，我们证明诱导 $S$ 自同构的 $Y$ 的非正则双有理自映射只能对有限多个 $S$ 的Picard格出现。最后，我们对嵌入 $\mathbb{P}^4$ 中作为二次与三次完全交的Picard数为2的Aut-一般K3曲面给出完整分析。将这些曲面视为三个不同Fano三维簇的反典范截面，我们以其Picard格的判别式为表述，确定它们的自同构群何时由每个环绕三维簇的双有理变换诱导。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06115" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06115" target="_blank">Refined $b$-conjecture, Hurwitz theory and Hilbert schemes</a>
+
+        </div>
+        <div class="paper-authors">Sergey Mozgovoy</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+<span class="category-tag">math.CO</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们研究了仿射平面上点构成的 Hilbert 方案等变相交理论及其与 Jack 对称函数和 Hurwitz 理论的联系。我们为 cup-product 系数和连通关联函数提出了两参数正性猜想，并证明了其整性。我们证明我们的猜想是 matching--Jack 猜想和 \(b\)-猜想的加细。我们还将加权 \(b\)-Hurwitz 数实现为 tautological cup-product 算子的矩阵系数。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06146" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06146" target="_blank">Characterization of uniqueness, stability, and reducibility for stiffness tensors in 2D</a>
+
+        </div>
+        <div class="paper-authors">Antonio Cocan et al.</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+<span class="category-tag">math-ph</span>
+<span class="category-tag">math.AP</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们研究了由慢度曲面恢复二维刚度张量的问题。一个三次多项式刻画了具有两个垂直反射对称性的张量，即正交各向异性张量。对于正定张量，慢度多项式是无平方因子的，且可约性只能出现在正交各向异性轨迹上。在所有实刚度张量的空间上，非唯一性局限于该轨迹，且非唯一轨迹的欧几里得闭包恰好是正交各向异性轨迹。我们还刻画了系数映射的秩亏轨迹，从而刻画了局部Lipschitz稳定性的失效。因此，每个斜（非正交各向异性）正定张量都具有不可约的慢度多项式，并且由其慢度曲面唯一且局部稳定地确定，稳定性在多项式系数空间中度量。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06158" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06158" target="_blank">The $Γ_{00}$ conjecture and hyperelliptic Jacobians</a>
+
+        </div>
+        <div class="paper-authors">Samuel Grushevsky, Anatoli Shatsila</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们给出van Geemen与van der Geer的$\Gamma_{00}$猜想的两个证明，并将其应用于Smith与Varley关于Gauss映射几何的一个问题。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06174" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06174" target="_blank">Exact Realization and Fiber Geometry of Polynomial Neural Networks for $A_n$ and $D_n$ Singularities</a>
+
+        </div>
+        <div class="paper-authors">O. R. Akkol et al.</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AG</span>
+<span class="category-tag">math.AC</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们通过具有单项式激活函数的多项式神经网络研究 $A_n$ 与 $D_n$ 型奇点。我们引入分离多项式神经网络（简称 sPNNs），其相互独立的分支实现多项式的齐次分量，从而给出 ADE 奇点的显式表示。对于浅层齐次网络，我们分析 Waring 映射下的实现纤维。对于齐次化 $A_n$-奇点 $f_n=z^{n+1}-s^{n-1}xy$，我们沿最小宽度 $2n+1$ 处一个特殊的块结构分层计算微分，并在模去神经元重标度对称性后建立余维数公式 $\delta_W(A_n)=2\mu(A_n)-2$，其中 $\mu$ 表示 Milnor 数。对于齐次化 $D_n$-奇点，我们类似地在宽度为 $4n-12$（$n\geq 8$）的显式四块分层的非空 Zariski 开子集上得到 $\delta_W(D_n)=4\mu(D_n)-18$。这些公式将实现纤维的几何与经典奇点不变量以及神经网络优化中零损失集的结构联系起来。</div>
+        </details>
+        </div>
+</div></section>
+<section id="math-RT" class="category-section">
+<h3 class="category-title">math.RT</h3>
+<div class="paper-list">
+
+    <div id="paper-2612.04429" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04429" target="_blank">A Generalization of Springer&#x27;s Hypothesis</a>
+
+        </div>
+        <div class="paper-authors">Wei-Hsuan Hsin</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>在关于特征和域大小的适当假设下，我们推导出一个轨道傅里叶变换限制到幂零锥上的归纳公式。对于元素 $X=X_s+X_n$，该公式通过来自由 $X_s$ 的中心化子决定的 Levi 子群的 Deligne-Lusztig 归纳来表达这一限制。我们还建立了在有理中心元素平移下的不变性。综合这些陈述，将关联于 $X$ 的轨道傅里叶变换在幂零变量上归约到 $X_s$ 的中心化子中关联于 $X_n$ 的相应变换。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04680" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04680" target="_blank">$\osp(2|2)$-Cohomology on differential operators</a>
+
+        </div>
+        <div class="paper-authors">Mabrouk Ben Ammar, Wafa Mtawaa</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们计算了上同调群 $\Hr^n(\osp(2|2),\D^{\,2}_{\lambda,\mu})$，其中 $n\ge 0$，$\D^{\,2}_{\lambda,\mu}$ 是作用在加权密度上的线性\emph{微分算子}空间。对于 $n=1$，我们恢复了 Ben Fraj 和 Boujelbene \cite{BFBo} 的结果；对于 $n=2$，我们得到了新的空间，其中包含 $\osp(2|2)$-符号模的无穷小形变可积性的障碍。我们证明了对于 $n\geq4$，$\Hr^n(\osp(2|2),\D^{\,2}_{\lambda,\mu})=0$，并给出了显式上循环，表示 $n\le 3$ 时的所有上同调类。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05057" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05057" target="_blank">On the Uniqueness of Tilting Modules in Essentially Finite Highest Weight Categories</a>
+
+        </div>
+        <div class="paper-authors">Shunsuke Hirota</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>设 $\mathcal{C}$ 是一个具有足够投射对象、保持单对象的对偶性以及有限有限维数的阿贝尔长度范畴。我们证明：$\mathcal{C}$ 上任意两个区间有限最高权结构，若其所有倾斜对象在 $\mathcal{C}$ 中具有有限投射维数，则它们具有相同的倾斜子范畴。在有限情形下，这恢复了 Coulembier 关于最高权结构的唯一性定理。该结果适用于基本经典 Lie 超代数的范畴 $\mathcal{O}$，其中非共轭 Borel 子代数可以定义具有相同倾斜的不同最高权结构。作者相信这一不变量可能导向超范畴 $\mathcal{O}$ 的块在 Morita 等价意义下的分类。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05138" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05138" target="_blank">Critical $K$-theory, snake modules, and minimal affinizations</a>
+
+        </div>
+        <div class="paper-authors">Katsuyuki Naoi</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.RT</span>
+<span class="category-tag">math.QA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>本文通过临界 $K$-理论研究量子环代数上有限维单模的几何实现。推广 Varagnolo 与 Vasserot 的构造，我们在三重箭图簇上引入一族势函数，并建立了一个以广义预投射代数表述的充分条件，使得单模可被实现为相应的临界 $K$-群。作为应用，我们得到了 $A$ 型和 $B$ 型所有蛇模以及 $C$、$F_4$ 和 $G_2$ 型某些极小仿射化的几何实现。作为副产品，我们得到了一个有限维单模为 special 的充分条件。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05307" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05307" target="_blank">Selforthogonal algebras</a>
+
+        </div>
+        <div class="paper-authors">Finn Bauwens et al.</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>设 $A$ 为有限维代数，$A$-模 $M$ 称为自正交模，若对一切 $i&gt;0$ 都有 $\operatorname{Ext}_A^i(M,M)=0$。若每个不可分解 $A$-模都是自正交模，则称代数 $A$ 为自正交代数。我们证明自正交代数是表示有限的，且具有有限整体维数。此外，我们证明它们是局部表示定向的，并且是 Schurian 的。我们根据整体维数和 magnitude 给出了自正交 Nakayama 代数的完全分类。</div>
+        </details>
+        </div>
+</div></section>
+<section id="math-QA" class="category-section">
+<h3 class="category-title">math.QA</h3>
+<div class="paper-list">
+
+    <div id="paper-2612.04760" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04760" target="_blank">On the linearized Fay relations satisfied by elliptic multiple zeta values</a>
+
+        </div>
+        <div class="paper-authors">Jin Cao, Yizhou Li, Jie Zhou</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.QA</span>
+<span class="category-tag">math.CO</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们研究了 \(A\)-cycle 椭圆多重 zeta 值所满足的线性化 Fay 关系。我们证明，在 Chevalley 分解与基变换下，线性化 Fay 算子等同于余不变正则表示上的 random-to-top 算子。随后，我们利用 random-to-top 算子的谱分解证明了该核的自由性，并通过将核与分次错排表示相联系并构造其消解，计算了它的 Hilbert 级数。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04962" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04962" target="_blank">Quadratic elements and Witt classes of rank-one modular tensor categories</a>
+
+        </div>
+        <div class="paper-authors">Harshit Yadav, Xingting Wang, Qing Zhang</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.QA</span>
+<span class="category-tag">math.CT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>Eilenberg-Mac Lane 定理通过二次型对有限阿贝尔群上的分次向量空间上的辫子结构进行分类。我们证明了该定理在特征不为二的代数闭域上的有限交换群概形情形：坐标 Hopf 代数的表示范畴上辫子结构的规范类对应于其二次元素。当该代数为局部且特征为 \(p&gt;2\) 时，Dieudonné 理论将非退化辫子结构在辫子等价意义下归约为除环上的 Hermite 与斜 Hermite 形式；我们利用这一点在截断 Witt 向量群概形 \(W_n\) 的 Frobenius 核 \(\ker(F^n:W_n\to W_n)\) 上对它们进行分类。随后我们研究特征 \(p&gt;2\) 下的秩一模张量范畴。我们证明，Frobenius-Perron 维数为 \(p^n\) 的此类范畴在 \(n\) 为偶数时是 Witt 平凡的，而在 \(n\) 为奇数时 Witt 等价于维数为 \(p\) 的唯一例子，该等价类没有半单代表元。最后，我们对维数为 \(p\)、\(p^2\) 和 \(p^3\) 的素秩一模张量范畴进行分类。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04971" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04971" target="_blank">Construction of solutions to the Yang-Baxter equation and the reflection equation in tensor categories</a>
+
+        </div>
+        <div class="paper-authors">Takumi Shuto</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.QA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们给出了张量范畴中Yang-Baxter方程与反射方程解的新构造。遵循这些构造，我们介绍了这些解在集合张量范畴 $\mathbf{Set}$ 和群 $\Lambda$ 上的箭图张量范畴 $\mathbf{Quiv}_\Lambda$ 中的若干例子。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05015" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05015" target="_blank">A Quantum Version of the Finite $W$-Algebra $W_3^{(2)}$</a>
+
+        </div>
+        <div class="paper-authors">Mingjie Li, Genqiang Liu</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.QA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>设 \(q\in\mathbb{C}^\times\) 不是单位根。我们从 \(U_q(\mathfrak{sl}_3)\) 的广义 Gelfand--Graev 模出发，构造一个量子有限 \(W\)-代数 \(W_q\)。我们证明 \(W_q\) 具有 Smith 型表示、PBW 定理和 Skryabin 型等价。\(W_q\) 的广义 Weyl 代数实现给出其中心为 \(A_2\) 曲面奇点的坐标环。我们还引入 BGG 型范畴 \(\mathcal{O}\)，建立其分解为广义中心特征分量的直和，并证明每个不可分解块都 Morita 等价于三个有限维代数之一。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05564" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05564" target="_blank">Homology and modules of Yetter--Drinfeld braces</a>
+
+        </div>
+        <div class="paper-authors">Thomas Letourmy</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.QA</span>
+<span class="category-tag">math.KT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们为斜支撑、post-Lie代数与Yetter--Drinfeld支撑引入一个统一的模、同调与上同调理论。同调与上同调作为新模范畴中的Tor与Ext函子得到。对于斜支撑，第二上同调分类通过平凡支撑的扩张，而第二同调恢复Gran、作者与Vendramin的Hopf公式。对于post-Lie代数，适当的系数选择可恢复Vallette的operadic同调复形以及Lazarev、Sheng与Tang的上同调。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06253" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06253" target="_blank">Pointed Hopf algebras over non-abelian groups with decomposable braidings, II</a>
+
+        </div>
+        <div class="paper-authors">Iván Angiono, Omar Steven Gutiérrez</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.QA</span>
+<span class="category-tag">math.RA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们描述了非阿贝尔群上所有有限维点Hopf代数，其无穷小辫子是两个由Weyl群胚关联的Yetter-Drinfeld模之一；其中每一个都分解为两个单对象的和，一个附着于$\mathbb{S}_3$的换位，另一个是二维的，其Nichols代数维数为$2304$。我们给出了相应Nichols代数由生成元和关系构成的最小表示，并证明了Andruskiewitsch-Schneider猜想对这些点Hopf代数成立。最后，我们计算了所有的提升，并证明它们都是相应玻色化的余循环形变。</div>
+        </details>
+        </div>
+</div></section>
+<section id="others" class="category-section">
+<h3 class="category-title">others</h3>
+<div class="paper-list">
+
+    <div id="paper-2612.06085" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06085" target="_blank">From 5d Coulomb branch to isolated singularities: rank two and three SCFTs</a>
+    <span class="selection-badge">⭐ 精选</span>
+        </div>
+        <div class="paper-authors">Yi-Nan Wang</div>
+        <div class="paper-categories">
+            <span class="category-tag">hep-th</span>
+<span class="category-tag">math-ph</span>
+<span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>本文提出一种算法，该算法从5d $\mathcal{N}=1$ 超共形场论（SCFT）在M理论中的Coulomb分支数据（即三重相交数以及crepant resolution中紧除子及其粘合曲线的拓扑）出发，逐例导出该理论的孤立典范三维奇点的方程。在flop到零质量的一个相后，我们选取其闭腔的一条射线，使得沿该射线只有一个除子存活。沿此射线，奇点退化为该除子上的锥，其Hilbert级数由三重相交数给出，其方程由粘合曲线和爆破点的位置给出。当不存在合适的此类射线时，我们改用对角射线，沿该射线奇点退化为所有紧除子之并的反典范模型上的锥。如果所得锥不是孤立的，我们通过受其blow-up约束的高权项对其进行形变，以获得孤立奇点。将该算法应用于秩二和秩三的5d SCFT，我们得到了64个秩二和264个秩三SCFT的显式孤立奇点方程，远超完全交和环面奇点的情形。这些奇点的crepant resolution不含任何紧3-闭链，因此它们对应于实际的5d Coulomb分支。我们给出了这些5d SCFT的味对称性，并从孤立奇点的形变出发，对这些SCFT的Higgs分支维数作了部分分析。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04433" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04433" target="_blank">Rational points on intersections of cubic and quadric hypersurfaces in twenty-eight variables</a>
+
+        </div>
+        <div class="paper-authors">Esrafil Ali Molla</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.NT</span>
+<span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>设 $X\subset\mathbb{P}^{n-1}$ 是定义在 $\mathbb{Q}$ 上的一个三次超曲面与一个二次超曲面的非奇异完全交。Browning、Dietmann 和 Heath-Brown 证明了当 $n\geq 29$ 时 $X$ 满足 Hasse 原理。本文将该结果改进为 $n\geq 28$。更确切地说，我们建立了一个在扩张盒子中对 $X$ 上整点进行光滑加权计数的渐近公式，并由此推出 $X$ 满足弱逼近。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04754" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04754" target="_blank">Topological 5d $\mathcal{N} = 2$ Gauge Theory with Surface Operators: From a Surface Unknot Detector, to ECH = HM = HF, and $A_\infty$-n-categories of Knots and Branes</a>
+
+        </div>
+        <div class="paper-authors">Arif Er, Meng-Chwan Tan</div>
+        <div class="paper-categories">
+            <span class="category-tag">hep-th</span>
+<span class="category-tag">math.AG</span>
+<span class="category-tag">math.DG</span>
+<span class="category-tag">math.GT</span>
+<span class="category-tag">math.SG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们扩展了在[arXiv:2311.18302]中的工作，在拓扑Haydys-Witten扭曲的5维${\mathcal N}=2$规范理论中构造了Gukov-Witten型表面算子。通过其超对称量子力学解释，我们定义了四维流形的一种新的Haydys-Witten表面纽结Floer同调，这将使我们能够推导出一个新的表面非纽结检测器，用于检测四维球面中拓扑打结的二球面。通过某些4维$\mathcal{N}=2$约化，我们推导出(i) Taubes的开创性定理[2-6]，该定理将接触三维流形的嵌入接触同调与其单极Floer同调联系起来，以及(ii) Kutluhan-Lee-Taubes的开创性定理[7-11]，该定理将三维流形的Heegaard Floer同调与其单极Floer同调联系起来。反过来，我们将能够提供(i) Taubes[12]建立的Weinstein猜想的物理证明，即任何闭的、可定向的接触三维流形至少拥有一个周期的Reeb轨道，以及(ii) Meng-Taubes定理[13]的物理解导，该定理将三维流形的Seiberg-Witten不变量与其Milnor-Turaev挠率联系起来。通过直接的4维$\mathcal{N}=4$约化，我们定义了三维流形的一种Kapustin-Witten纽结Floer同调，及其相应的Casson型纽结不变量，该不变量计算抛物Higgs丛空间中的复Lagrangian相交。最后但同样重要的是，通过其2维规范Landau-Ginzburg模型解释，我们还从该模型定义的孤子弦理论及其5维配分函数出发，推导出(i)一种新的Fukaya-Seidel型$A_\infty$-1-范畴，由生成上述三维流形Kapustin-Witten纽结Floer同调的分歧3维Hitchin构型构成，以及(ii)其与抛物Hitchin空间中复Lagrangian膜的Fueter $A_\infty$-2-范畴的关系。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04755" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04755" target="_blank">Almost simple groups with identical character degree multisets</a>
+
+        </div>
+        <div class="paper-authors">Fang Bian, Yong Yang</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.GR</span>
+<span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>对于每个正整数 \(N\)，我们构造 \(N\) 个两两不同构的几乎单群，它们具有共同的基座，并且复群代数同构。对于素数 \(\ell\ge 5\) 和 \(p\equiv 1\pmod{\ell}\)，该族包含 \((\ell-1)/2\) 个同构类型，其基座为 \(\operatorname{PSL}_\ell(p^\ell)\)。这给出了 Kourovka Notebook 问题 21.59(a) 的否定回答。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04841" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04841" target="_blank">The dyadic Bruhat hypercubes are optimal</a>
+
+        </div>
+        <div class="paper-authors">Finn Klein</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.CO</span>
+<span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们证明，在 $S_n$ 的 Bruhat 序中，每个布尔区间的维数至多为 $\\lfloor \\tfrac{n}{2} \\log_2n \\rfloor$。作为推论，由 Ellenberg-Libedinsky-Plaza-Simental-Williamson 定义的二进良好分布置换所构成的双曲立方体 $\\mathcal D_m \\subseteq S_{2^m}$ 具有最大可能的维数。为证明该界，我们为区间 $[x, y]$ 关联其上升图 $A(x, y)$，其边记录 $[x, y]$ 中位于 $x$ 之上的原子。只要 $[x, y]$ 是布尔的，我们就证明 $A(x, y)$ 允许一个良好的边标号（这一概念最早在光网络中被讨论），并应用 Mehrabian-Mitsche-Pralat 关于此类图边数的界。将此应用于 Ellenberg 等人补充材料中 $S_{10}$ 的一个 $16$ 维布尔区间，我们否定了 Mehrabian-Mitsche-Pralat 的一个问题。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.04852" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.04852" target="_blank">Symplectic Configurations on Dolgachev Surfaces and Exotic Four-Manifolds</a>
+
+        </div>
+        <div class="paper-authors">Anar Akhmedov, B. Doug Park, Sai-Kee Yeung</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.GT</span>
+<span class="category-tag">math.AG</span>
+<span class="category-tag">math.SG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们构造了一个公共标记的Dolgachev曲面$E(1)_{2,3}$上两族互不相交的辛有理六截影的三元组，并具有任意指定的容许投影。相关的$(-3,-2,-2)$管道构型在环境微分同胚下逐分量同调，但它们的补集具有不同构的基本群。因此，相应伪射影平面的七阶商空间同伦等价但不同胚，且其光滑轨迹的基本群不是抽象可公度的。我们建立了浸入六截影的相对实现结果和辫子-单值障碍，并在Keum的构型中构造了一个辛有理爆破，得到一个异种$\CP^2\#8\overline{\CP}{}^2$。我们还构造了单连通的极小辛四维流形，它们同胚于$\#_n(S^2\times S^2)$和$\#_n(\CP^2\#\overline{\CP}{}^2)$，对每个奇数$n\ge5$。这些流形包含亏格为一和二的互不相交本原平方零辛曲面，其联合补集单连通，且每个同胚类型容许无穷多个不同的光滑结构。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05244" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05244" target="_blank">The Noetherian property for enveloping algebras in positive characteristic</a>
+
+        </div>
+        <div class="paper-authors">Joel Summerfield, Lewis Topley</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.RA</span>
+<span class="category-tag">math.QA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>Sierra--Walton 猜想断言：若 $L$ 是特征为零的域上的 Lie 代数，则包络代数 $U(L)$ 是 Noetherian 的当且仅当 $L$ 是有限维的。本文的目的是在正特征域上探讨该猜想。我们证明：对于分次 Lie 代数，若其 $0$ 次齐次分量是有限维的，且包含一个非零多对数增长的 $\mathbb{N}$-分次 Lie 子代数，则该猜想成立。与现有的特征零结果相比，我们不必假设我们的 Lie 代数是单的或完美的。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05676" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05676" target="_blank">Uniform operator formulas for bases of extended Catalan and Shi arrangements</a>
+
+        </div>
+        <div class="paper-authors">Daisuke Suyama</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.CO</span>
+<span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>设 $\Phi$ 为既约不可约晶体根系。我们构造 Euler 算子的一个差分类似物，它保持扩展 Catalan 排列的 Weyl 群不变对数导子。一个多项式实现和一个有限谱投影将 Terao 关于相应 Coxeter 多重排列的齐次基提升为 Catalan 锥的一个显式基。提升的存在性由已知的自由性和 Ziegler 限制推出。从最低次数的 Catalan 元素出发，我们通过与最高根相关联的修正仿射反射构造一个初始 Shi 导子。随后，修正单反射对每种类型给出扩展 Shi 排列的单根基。这为 Abe 和 Terao 的显式基问题给出了一个统一的算子公式。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05737" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05737" target="_blank">Symmetric transformations of inner product spaces</a>
+
+        </div>
+        <div class="paper-authors">Árpád Tóth, Gergely Zábrádi</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.NT</span>
+<span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们确定了正交群 $O_n(\mathbb{F}_q)$ 在奇特征有限域上的对称矩阵上的作用的轨道。按照 \cite[Chapter E]{Seminar} 的精神，我们给出了轨道的完整描述并枚举了它们的大小。在对称幂零矩阵的特殊情形下，我们的分类对于特征不等于 $2$ 的任意域（不一定是有限域）也成立。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05779" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05779" target="_blank">Pentagon identities on the lens space $L(r,-1)$</a>
+
+        </div>
+        <div class="paper-authors">Şahin Çetin, Ilmar Gahramanov, Doğa Sağlam</div>
+        <div class="paper-categories">
+            <span class="category-tag">hep-th</span>
+<span class="category-tag">math-ph</span>
+<span class="category-tag">math.QA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们研究透镜双曲伽马函数的五边形恒等式及其与Alexandrov-Pioline五项关系的关系。我们修正了一个已知的透镜五边形恒等式，并将$p=-1$四面体恒等式写成带有和残数条件的 chiral block 的双标签形式，该形式描述了透镜空间$L(r,-1)$上的一个 chiral multiplet。这两个恒等式都表达了带一个味的$\mathcal N=2$电动力学与XYZ模型之间的对偶性。我们将Alexandrov-Pioline核与该块等同起来，并计算了其在$b&gt;0$及能级两种符号下五项关系的精确标量。我们还将此关系写成能级$r$处的量子$Y$-系统，并将其与wall-crossing进行比较。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05934" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05934" target="_blank">An Optimal Algorithm for Computing Minimal Homology Presentation and Resolution in $2$-parameter</a>
+
+        </div>
+        <div class="paper-authors">Tamal K. Dey, Maksim Lavrenko, Saayan Mukherjee</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.AT</span>
+<span class="category-tag">cs.CG</span>
+<span class="category-tag">cs.DS</span>
+<span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>已知在 $2$-参数情形下，从输入链复形计算极小同调表示（minimal homology presentation）的算法运行时间为三次方时间 $O(n^3)$，其中 $n$ 是定义同调的三个连续次数中输入自由链模的最大秩。我们证明，假设域 $\field$ 上两个 $n\times n$ 矩阵的乘法具有最优时间复杂度 $\Theta(n^\omega)$（$2 &lt; \omega &lt; 2.373$），则这些表示及其到消解（resolution）的扩展可以在时间 $\Theta(n^\omega)$ 内计算。为此，我们给出了一个计算极小表示（及消解）的 $O(n^\omega)$ 算法。然后，我们证明矩阵乘法可以在计算一个自由链复形的极小表示所需的时间内完成，该复形的模秩至多为 $2n+1$，再加上 $O(n^2)$。我们的算法建立在两个近期算法之上：一个是 Bauer、Lenzen 和 Lesnick 提出的利用列的字典序与余字典序排序进行二阶矩阵约化的算法，另一个是 Morozov 和 Skraba 提出的在矩阵乘法时间内计算 $1$-参数核基（kernel basis）的算法。我们的实现使用 $\mathbb{F}_2$ 上的稀疏从左到右列约化。在同调度 $2$ 和 $3$ 中，对于表示和消解，它通常优于最先进的软件包 \textsc{mpfree}；在度 $1$ 中运行慢于 \textsc{mpfree}；在大多数报告的消解基准上优于另一个软件包 \textsc{2pac}。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.05987" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.05987" target="_blank">Cohomology and quantization of Lagrangian multiforms for the KdV hierarchy</a>
+
+        </div>
+        <div class="paper-authors">Shintarou Yanagida</div>
+        <div class="paper-categories">
+            <span class="category-tag">math-ph</span>
+<span class="category-tag">math.QA</span>
+<span class="category-tag">nlin.SI</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>受 Feigin 和 Frenkel 关于量子运动积分的上同调构造的启发，我们研究 KdV 簇的水平上同调。利用量子哈密顿密度及其关于背景电荷的导数，我们构造了一个取值于 Heisenberg 顶点代数的闭 $2$-形式。经过重标度后，其经典极限在相差一个恰当形式的意义下，与限制到解上的势 mKdV 簇的 Lagrangian 多重形式一致。我们确定了归一化下量子修正的不确定性。对于包含与 $I_3$ 相关联的流的子族，零权重的第二水平上同调模去哈密顿类所得的商是秩一的自由模，由 Lagrangian 多重形式生成。在该权重下，量子上同调在形式幂级数环上的特殊化恢复为经典上同调。对于包含与 $I_3$ 和 $I_5$ 相关联的流的子族，我们在至少为三的奇数水平权重中建立了类似的比较，其中上同调的秩为一。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06028" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06028" target="_blank">Skein lasagna modules: notes from STOAT II</a>
+
+        </div>
+        <div class="paper-authors">Soheil Azarpendar et al.</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.GT</span>
+<span class="category-tag">math.QA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>这些讲义是对Ren和Willis关于skein千层面模及其在检测异种四维流形对方面应用的工作（arXiv:2402.10452）进行为期一周的学习研讨会的产物。讲义以阐述性的角度复述了原论文的数学论证，并纳入了关于链环同调和四维拓扑的背景材料，以使其成为自包含的叙述。讲义面向异种四维流形理论和量子拓扑领域的新入门者。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06034" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06034" target="_blank">Intersections of standard invariants of commuting square subfactors</a>
+
+        </div>
+        <div class="paper-authors">Remus Nicoara</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.OA</span>
+<span class="category-tag">math.QA</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们考虑由有限维非退化马尔可夫交换方块产生的子因子的标准不变量的交集，这些交换方块具有共同的连通上水平包含图以及相容的图平面代数嵌入。我们证明，有限交集以及具有有限深度的任意交集均可由单个这样的交换方块实现。我们表明，有限深度标准不变量的无限交集可能产生非顺从的标准不变量，并且未必能由单个有限维交换方块实现。对于两个具有相同阶数且具有共同行标记的Hadamard矩阵，我们在spin平面代数中将它们的标准不变量的交集等同于与一个Dita-Haagerup矩阵相关联的上中间包含的标准不变量。作为应用，我们通过将非Temperley--Lieb标准不变量相交，利用非spin模型形式的交换方块构造Temperley--Lieb子因子。通过将两个有限深度spin模型标准不变量相交，我们还实现了Jones的具有主图$A_\infty$的不可约指数四子因子，将其作为与一个八阶Butson Hadamard矩阵相关联的spin模型子因子的上中间包含。该包含不允许spin模型实现。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06103" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06103" target="_blank">Commuting Skew Products and Twisted Rational Maps</a>
+
+        </div>
+        <div class="paper-authors">Hongming Nie, Shengyuan Zhao</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.DS</span>
+<span class="category-tag">math.AG</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们分类了$\mathbb C^2$上交换的主导有理斜积对。我们证明，在适当迭代和同时逐纤维坐标变换的意义下，每一对这样的斜积对属于以下四类之一：单项式型、Dickson-Tchebyshev型、等平凡Lattès型或非等平凡Lattès型。我们的结果和方法都令人联想到Ritt的经典工作。我们的证明通过将斜积视为扭曲有理映射的形式体系来进行，扭曲有理映射是有理函数与Galois作用的复合。我们首先通过研究orbifold之间的映射来分类交换的扭曲有理映射，然后在底空间的函数域上进行下降分析。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06200" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06200" target="_blank">Rescaling shapes the geometry and dynamics of learning in ReLU networks</a>
+
+        </div>
+        <div class="paper-authors">Pierrick Leroy, Marco Nurisso, Francesco Vaccarino</div>
+        <div class="paper-categories">
+            <span class="category-tag">cs.LG</span>
+<span class="category-tag">math.AG</span>
+<span class="category-tag">math.DS</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>具有齐次激活函数的神经网络的重新缩放对称性将参数空间划分为观测等价配置的轨道。梯度流随后将每条轨迹限制在一个不变集 $\mathcal{H}(c)$ 内，该不变集是一个在初始化时固定、由平衡向量 $c$ 索引的二次代数仿射集。已有工作揭示了梯度流动力学如何受到训练起点所在不变集的几何与拓扑的影响。本文针对一类一般的网络（有向无环图），从三个互补的视角——泛函、拓扑和动力学——刻画不同不变集之间、从而不同初始化之间的关系与权衡。在所有不变集中，平衡的 $\mathcal{H}(0)$ 被特别指出是最可辨识的一个，并作为参数空间在重新缩放作用下的范畴商。</div>
+        </details>
+        </div>
+
+    <div id="paper-2612.06257" class="paper-item">
+        <div class="paper-title">
+            <a href="https://arxiv.org/abs/2612.06257" target="_blank">The dual pair $\mathrm{SL}_2^3/μ_2^Δ\times \mathrm{Spin}_8$ (1): principal series</a>
+
+        </div>
+        <div class="paper-authors">Yiyang Wang</div>
+        <div class="paper-categories">
+            <span class="category-tag">math.NT</span>
+<span class="category-tag">math.RT</span>
+        </div>
+
+        <details class="paper-comment">
+            <summary>摘要</summary>
+            <div>我们研究分裂伴随群 \(\mathrm{E}_7\) 在 \(p\) 进域 \(F\) 上的例外对偶对 \((\mathbf{H},\mathbf{G})=(\mathrm{SL}_2^3/\mu_2^\Delta,\mathrm{Spin}_8)\)。对于诱导特征的 Zariski 开稠密子集，\(H\) 的完整主序列的大 theta 被表示为 \(G\) 的退化主序列。我们借助 Langlands 分类和 \(\mathrm{G}_2(F)\)-区分，显式地确定每个酉主序列成分的大 theta。本研究的一个副产品是一个 \(\pi \in \mathrm{Irr}(G)\) 的例子，满足 \(\dim \operatorname{Hom}_{\mathrm{G}_2(F)}(\pi,\mathbf{1})=2\)。</div>
+        </details>
+        </div>
+</div></section>
+        </section>
+
+        <details class="settings">
+            <summary>本期跟踪学科和筛选关键词</summary>
+            <h3>学科</h3>
+            <ul class="config-list"><li class="config-item">math.AG</li>
+<li class="config-item">math.RT</li>
+<li class="config-item">math.QA</li></ul>
+            <h3>关键词</h3>
+            <ul class="config-list"><li class="config-item">hyperkahler</li>
+<li class="config-item">cubic fourfold</li>
+<li class="config-item">Coulomb branch</li>
+<li class="config-item">stability condition</li>
+<li class="config-item">quantum cohomology</li>
+<li class="config-item">automorphism group</li>
+<li class="config-item">Hodge structure</li>
+<li class="config-item">Coulumb branch</li>
+<li class="config-item">hyperplane arrangement</li>
+<li class="config-item">quantum group</li>
+<li class="config-item">geometric langlands program</li>
+<li class="config-item">quiver gauge theory</li>
+<li class="config-item">cluster algebra</li>
+<li class="config-item">Yangian</li>
+<li class="config-item">P=W conjecture</li>
+<li class="config-item">Ngo&#x27;s support theorem</li>
+<li class="config-item">hypergeometric function</li>
+<li class="config-item">rationality of varieties</li>
+<li class="config-item">Hecke algebra/category</li>
+<li class="config-item">ind-geometry</li>
+<li class="config-item">coherent sheaf</li>
+<li class="config-item">characteristic stack</li>
+<li class="config-item">K3 surface</li>
+<li class="config-item">period map</li></ul>
+        </details>
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell">
+            <p>摘要由 AI 根据 <a href="https://arxiv.org/">arXiv</a> 原摘要译写。统计按论文主学科去重。</p>
+            <a class="back-to-top" href="#top" aria-label="返回顶部">↑</a>
+        </div>
+    </footer>
+
+    <script>
+        function revealLinkedComment() {
+            const paper = document.getElementById(window.location.hash.slice(1));
+            const comment = paper?.querySelector('details.paper-comment');
+            if (comment) comment.open = true;
+        }
+
+        window.addEventListener('hashchange', revealLinkedComment);
+        revealLinkedComment();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.querySelector('main'), {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '\\[', right: '\\]', display: true},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '$', right: '$', display: false}
+                    ],
+                    throwOnError: false
+                });
+            }
+        });
+    </script>
+</body>
+</html>
