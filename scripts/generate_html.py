@@ -32,6 +32,7 @@ CATEGORIES = config.CATEGORIES
 DISPLAY_TIMEZONE = datetime.timezone(datetime.timedelta(hours=8))
 FEATURED_LIMIT = 6
 DAILY_FILENAME = re.compile(r"daily_(\d{4}-\d{2}-\d{2})\.html")
+DISPLAY_DATE = re.compile(r'<time class="edition-date" datetime="(\d{4}-\d{2}-\d{2})">')
 
 # 历史归档只有 HTML。使用原有的标题、精选标记和作者结构读取其索引信息。
 FEATURED_PAPER_RE = re.compile(
@@ -289,7 +290,7 @@ def generate_daily_html(
     date_str: str = None, *, source_date: str = None, output_dir: Path = DOCS_DIR
 ) -> bool:
     """生成每日报告的HTML页面"""
-    date_str = date_str or datetime.date.today().isoformat()
+    date_str = date_str or source_date or datetime.datetime.now(DISPLAY_TIMEZONE).date().isoformat()
     print(f"开始生成每日报告 HTML: {date_str}")
 
     categorized_papers = load_categorized_papers()
@@ -309,7 +310,7 @@ def generate_daily_html(
         )
 
     replacements = {
-        "DATE": date_str,
+        "DATE": source_date or date_str,
         "SOURCE_DATE_PLACEHOLDER": source_date_html,
         "CATEGORIES_LIST_PLACEHOLDER": generate_categories_html(read_list_file("config/categories.txt")),
         "KEYWORDS_LIST_PLACEHOLDER": generate_keywords_html(read_list_file("config/keywords.txt")),
@@ -356,6 +357,12 @@ def read_canonical_filename(content: str) -> str | None:
 
 def parse_daily_report(content: str, filename: str, publication_date: datetime.date) -> tuple[dict, str | None]:
     """Read the statistics, featured papers, and canonical filename of one edition."""
+    displayed_date = DISPLAY_DATE.search(content)
+    if displayed_date:
+        try:
+            publication_date = datetime.date.fromisoformat(displayed_date[1])
+        except ValueError:
+            pass
     category_counts = {
         unescape(category.strip()): int(count)
         for category, count in re.findall(
@@ -411,7 +418,10 @@ def scan_existing_daily_files(output_dir: Path = DOCS_DIR) -> List[Dict[str, Any
             reports[target]["alias_dates"].append(reports[source]["date"])
             superseded.add(source)
 
-    return [report for filename, report in reports.items() if filename not in superseded]
+    return sorted(
+        (report for filename, report in reports.items() if filename not in superseded),
+        key=lambda report: report["date"], reverse=True,
+    )
 
 
 def generate_archive_html(daily_files: List[Dict[str, Any]]) -> str:

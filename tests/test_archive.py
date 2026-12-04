@@ -11,11 +11,12 @@ class ArchiveTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.docs = Path(temporary.name)
 
-    def write_report(self, date, canonical=None, papers=1):
+    def write_report(self, date, canonical=None, papers=1, display_date=None):
         filename = f"daily_{date}.html"
         link = f"<link href='{canonical}' rel='canonical'>" if canonical else ""
+        heading = f'<time class="edition-date" datetime="{display_date}">{display_date}</time>' if display_date else ""
         (self.docs / filename).write_text(
-            f"<html><head>{link}</head><body>"
+            f"<html><head>{link}</head><body>{heading}"
             f'<div class="counter-category">总计</div><div class="counter-value">{papers}</div>'
             "</body></html>",
             encoding="utf-8",
@@ -35,6 +36,17 @@ class ArchiveTests(unittest.TestCase):
         self.assertIn("47 篇论文", index)
         self.assertNotIn(f'href="{old_report}"', index)
         self.assertTrue((self.docs / old_report).is_file())
+
+    def test_calendar_uses_beijing_date_but_keeps_shared_filename(self):
+        self.write_report("2026-12-03", papers=46, display_date="2026-12-02")
+        self.write_report("2026-12-02", papers=40, display_date="2026-12-03")
+        self.assertTrue(generate_html.generate_index_html(output_dir=self.docs))
+        index = (self.docs / "index.html").read_text(encoding="utf-8")
+        report, previous = generate_html.scan_existing_daily_files(self.docs)
+        self.assertEqual((report["date"].isoformat(), report["filename"]), ("2026-12-03", "daily_2026-12-02.html"))
+        self.assertEqual((previous["date"].isoformat(), previous["filename"]), ("2026-12-02", "daily_2026-12-03.html"))
+        self.assertIn('<time datetime="2026-12-03">2026年12月03日</time>', index)
+        self.assertIn('data-date="2026-12-02"', index)
 
     def test_invalid_or_missing_canonicals_leave_report_visible(self):
         self.write_report("2026-11-27")

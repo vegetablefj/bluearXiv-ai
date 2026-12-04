@@ -143,6 +143,8 @@ jobs:
         env:
           RESULT: ${{ steps.pipeline.outputs.result }}
           REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
+          ARCHIVE_DATE: ${{ steps.pipeline.outputs.archive_date }}
+          ALREADY_PUBLISHED: ${{ steps.pipeline.outputs.already_published }}
         run: |
           if [[ "$RESULT" == generated ]]; then
             git add -- docs/ latest.tex data/pipeline_state.json
@@ -161,8 +163,8 @@ jobs:
           fi
           first_report=false
           if [[ "$RESULT" == generated ]]; then
-            report_file="docs/daily_${REPORT_DATE}.html"
-            if [[ -n "$(git diff --cached --diff-filter=A --name-only -- "$report_file")" ]]; then
+            report_file="docs/daily_${ARCHIVE_DATE}.html"
+            if [[ "$ALREADY_PUBLISHED" == false && -n "$(git diff --cached --diff-filter=A --name-only -- "$report_file")" ]]; then
               first_report=true
             fi
             message="自动生成: arXiv 日报 $REPORT_DATE [TeX + HTML]"
@@ -187,19 +189,19 @@ jobs:
           (github.event.schedule == '23 12 * * 1-5' &&
           steps.pipeline.outputs.result == 'unchanged' && steps.pipeline.outputs.paper_count == '0'))
         env:
-          REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
           SOURCE_DATE: ${{ steps.pipeline.outputs.source_date }}
           FIRST_REPORT: ${{ steps.publish.outputs.first_report }}
+          ALREADY_PUBLISHED: ${{ steps.pipeline.outputs.already_published }}
           QQ_CONFIGURED: ${{ secrets.QQ_BOT_APP_ID != '' && secrets.QQ_BOT_APP_SECRET != '' && secrets.QQ_BOT_GROUP_OPENID != '' }}
         run: |
           today="$(TZ=Asia/Shanghai date +%F)"
-          if [[ "$SOURCE_DATE" != "$today" && ( "$FIRST_REPORT" != true || "$REPORT_DATE" != "$today" ) ]]; then
+          if [[ "$SOURCE_DATE" != "$today" ]]; then
             echo "mode=stale" >> "$GITHUB_OUTPUT"
           elif [[ "$QQ_CONFIGURED" != true ]]; then
             echo "mode=unconfigured" >> "$GITHUB_OUTPUT"
           elif [[ "$FIRST_REPORT" == true ]]; then
             echo "mode=report" >> "$GITHUB_OUTPUT"
-          elif [[ ! -e "docs/daily_${REPORT_DATE}.html" ]]; then
+          elif [[ "$ALREADY_PUBLISHED" == false ]]; then
             echo "mode=no-new" >> "$GITHUB_OUTPUT"
           fi
 
@@ -209,9 +211,9 @@ jobs:
         continue-on-error: true
         timeout-minutes: 9
         env:
-          REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
+          ARCHIVE_DATE: ${{ steps.pipeline.outputs.archive_date }}
           PUBLISHED_COMMIT: ${{ steps.publish.outputs.commit }}
-        run: python -m scripts.qq_pages_release --date "$REPORT_DATE" --commit "$PUBLISHED_COMMIT"
+        run: python -m scripts.qq_pages_release --date "$ARCHIVE_DATE" --commit "$PUBLISHED_COMMIT"
 
       - name: Send QQ bulletin
         id: qq_send

@@ -2,7 +2,7 @@ import sys
 import os
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from collections import defaultdict
 
@@ -374,7 +374,7 @@ def main():
         print(f"加载模板时出错: {e}")
         return 1
     
-    date_str = (args.date or date.today()).isoformat()
+    date_str = (args.date or datetime.now(timezone(timedelta(hours=8))).date()).isoformat()
     # 固定标题日期，避免稍后编译时显示编译当天。
     template_content = template_content.replace(r"\today", date_str, 1)
     processed_content = process_template(template_content, counter_section, selection_section, body_section)

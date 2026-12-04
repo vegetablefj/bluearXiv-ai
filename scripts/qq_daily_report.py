@@ -4,7 +4,7 @@ import argparse
 import os
 import sys
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -60,15 +60,22 @@ def read_featured_papers(content: str, featured_titles: dict) -> list[FeaturedPa
 
 
 def load_report(docs_dir: Path, edition_date: date) -> dict:
-    path = docs_dir / f"daily_{edition_date}.html"
-    content = path.read_text(encoding="utf-8")
-    report, canonical_filename = parse_daily_report(content, path.name, edition_date)
-    if canonical_filename and canonical_filename != path.name:
-        raise ValueError(f"该日期是历史别名，请使用 {canonical_filename} 对应的日报日期。")
-    if not report["category_counts"] or report["total_papers"] <= 0:
-        raise ValueError("日报里没有有效的论文统计。")
-    report["featured_papers"] = read_featured_papers(content, report["featured_papers"])
-    return report
+    # Older permalinks may have a filename one day later than the edition.
+    for file_date in (edition_date, edition_date + timedelta(days=1)):
+        path = docs_dir / f"daily_{file_date}.html"
+        if not path.is_file():
+            continue
+        content = path.read_text(encoding="utf-8")
+        report, canonical_filename = parse_daily_report(content, path.name, file_date)
+        if report["date"] != edition_date:
+            continue
+        if canonical_filename and canonical_filename != path.name:
+            raise ValueError(f"该日期是历史别名，请使用 {canonical_filename} 对应的日报日期。")
+        if not report["category_counts"] or report["total_papers"] <= 0:
+            raise ValueError("日报里没有有效的论文统计。")
+        report["featured_papers"] = read_featured_papers(content, report["featured_papers"])
+        return report
+    raise ValueError(f"没有找到 {edition_date} 的日报，已检查 daily_{edition_date}.html 和旧归档。")
 
 
 def render_paper(paper: FeaturedPaper, number: int) -> str:

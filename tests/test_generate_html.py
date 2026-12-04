@@ -30,7 +30,7 @@ class DailyReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             docs = Path(temporary)
             with patch.object(generate_html, "load_categorized_papers", return_value=categories):
-                self.assertTrue(generate_html.generate_daily_html("2026-12-01", output_dir=docs))
+                self.assertTrue(generate_html.generate_daily_html("2026-12-01", source_date="2026-11-30", output_dir=docs))
             page = BeautifulSoup((docs / "daily_2026-12-01.html").read_text(encoding="utf-8"), "html.parser")
             archive = generate_html.scan_existing_daily_files(docs)
 
@@ -58,6 +58,9 @@ class DailyReportTests(unittest.TestCase):
         unavailable = page.find(id="paper-2612.00002").select_one("details.paper-comment > div")
         self.assertEqual(unavailable.get_text(strip=True), "摘要暂不可用。")
 
+        self.assertEqual(page.select_one(".edition-date")["datetime"], "2026-11-30")
+        self.assertEqual(archive[0]["date"].isoformat(), "2026-11-30")
+        self.assertEqual(archive[0]["filename"], "daily_2026-12-01.html")
         self.assertEqual(archive[0]["total_papers"], 2)
         self.assertEqual(archive[0]["category_counts"], {"math.AG": 1, "math.RT": 0, "others": 1})
         self.assertEqual(archive[0]["featured_papers"], {"2612.00001": ("Example theorem", "A. Author")})

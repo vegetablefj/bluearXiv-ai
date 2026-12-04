@@ -94,24 +94,34 @@ def read_cached_issue(cache_dir):
 
 
 def legacy_edition(source_date, papers):
-    # Existing archives predate the tracker. Reuse the expected edition only
-    # when its published paper IDs match the current announcement.
-    expected = source_date + timedelta(days=1)
-    if expected.isoformat() != latest_existing_edition():
-        return None
-    report = DOCS / f'daily_{expected}.html'
-    soup = BeautifulSoup(report.read_text(encoding='utf-8'), 'html.parser')
-    ids = set()
-    for link in soup.find_all('a', href=True):
-        url = urlsplit(link['href'])
-        if url.hostname in {'arxiv.org', 'www.arxiv.org'} and url.path.startswith('/abs/'):
-            ids.add(url.path.removeprefix('/abs/'))
-    return expected.isoformat() if ids == paper_ids(papers) else None
+    # Untracked archives may have used either the announcement date or the following date.
+    expected_ids = paper_ids(papers)
+    for archive_date in (source_date, source_date + timedelta(days=1)):
+        report = DOCS / f'daily_{archive_date}.html'
+        if not report.is_file() or report.is_symlink():
+            continue
+        soup = BeautifulSoup(report.read_text(encoding='utf-8'), 'html.parser')
+        announced = soup.select_one('.source-date time[datetime]')
+        if announced and announced['datetime'] != source_date.isoformat():
+            continue
+        ids = set()
+        for link in soup.find_all('a', href=True):
+            url = urlsplit(link['href'])
+            if url.hostname in {'arxiv.org', 'www.arxiv.org'} and url.path.startswith('/abs/'):
+                ids.add(url.path.removeprefix('/abs/'))
+        if ids == expected_ids:
+            return archive_date
+    return None
+
+
+def archive_is_occupied(archive_date):
+    path = DOCS / f'daily_{archive_date}.html'
+    return path.exists() or path.is_symlink()
 
 
 def latest_existing_edition():
     dates = [match[1] for path in DOCS.glob('daily_*.html')
-             if (match := DAILY_FILE.fullmatch(path.name))]
+             if (match := DAILY_FILE.fullmatch(path.name)) and path.is_file() and not path.is_symlink()]
     return max(dates, default='')
 
 
@@ -134,16 +144,16 @@ def check_output(path):
         raise ValueError(f"缺少本次生成的文件: {path.name}")
 
 
-def generate_report(raw_dir, docs, edition, source_date, checked_at_args, test_mode):
+def generate_report(raw_dir, docs, archive_date, source_date, checked_at_args, test_mode):
     run_script('ai_feedback.py', *(['--test-mode'] if test_mode else []), raw_dir=raw_dir)
     run_script('category_filter.py', raw_dir=raw_dir)
-    run_script('generate_tex.py', '--date', edition, raw_dir=raw_dir)
+    run_script('generate_tex.py', '--date', source_date, raw_dir=raw_dir)
     run_script(
-        'generate_html.py', '--date', edition, '--source-date', source_date,
+        'generate_html.py', '--date', archive_date, '--source-date', source_date,
         '--output-dir', docs, *checked_at_args, raw_dir=raw_dir,
     )
-    tex = raw_dir / 'daily_feedback_tex' / f'daily_feedback_{edition}.tex'
-    for path in (tex, docs / 'index.html', docs / f'daily_{edition}.html'):
+    tex = raw_dir / 'daily_feedback_tex' / f'daily_feedback_{source_date}.tex'
+    for path in (tex, docs / 'index.html', docs / f'daily_{archive_date}.html'):
         check_output(path)
     return tex
 
@@ -173,40 +183,60 @@ def run(args):
             set_output(cache_ready='true')
 
     source_date = parse_date(issue['source_date'])
-    edition = source_date + timedelta(days=1)
     if args.scheduled_date and source_date != args.scheduled_date:
         set_output(source_date=source_date, result='waiting')
         print(f"当前 arXiv 批次是 {source_date}，等待北京时间 {args.scheduled_date} 的批次。")
         return
-    if args.date and args.date != edition:
-        raise ValueError(f"请求的日报日期是 {args.date}，当前源公告对应北京时间 {edition}")
-    set_output(report_date=edition, source_date=source_date, paper_count=len(papers))
+    if args.date and args.date != source_date:
+        raise ValueError(f"请求的日报日期是 {args.date}，当前源公告对应北京时间 {source_date}")
 
     previous = {}
+    previous_source = None
+    previous_archive = None
     if not args.test_mode and STATE_FILE.is_file():
         previous = read_json(STATE_FILE)
         if not isinstance(previous, dict) or not all(
             isinstance(previous.get(key), str) for key in ('source_date', 'report_date', 'paper_signature')
-        ):
+        ) or not isinstance(previous.get('archive_date', ''), str):
             raise ValueError(f"已发布状态无效: {STATE_FILE}")
-    if previous and source_date < parse_date(previous['source_date']):
-        raise ValueError(f"arXiv 公告 {source_date} 早于已发布的 {previous['source_date']}")
+        previous_source = parse_date(previous['source_date'])
+        previous_archive = parse_date(previous.get('archive_date', previous['report_date']))
+        if source_date < previous_source:
+            raise ValueError(f"arXiv 公告 {source_date} 早于已发布的 {previous_source}")
 
+    same_source = source_date == previous_source
+    existing = legacy_edition(source_date, papers) if not previous and not args.test_mode and papers else None
+    archive_date = previous_archive if same_source else existing or source_date
+    if not args.test_mode and papers and not same_source and not existing:
+        if archive_is_occupied(archive_date):
+            if archive_date == previous_archive:
+                archive_date += timedelta(days=1)
+            if archive_is_occupied(archive_date):
+                raise ValueError(f"日报日期 {archive_date} 与已有归档冲突")
+        if not previous and archive_date.isoformat() < latest_existing_edition():
+            raise ValueError(f"日报日期 {archive_date} 早于最新归档")
+
+    report = DOCS / f'daily_{archive_date}.html'
+    already_published = same_source or existing is not None
+    report_available = report.is_file() and not report.is_symlink()
+    if same_source and not report_available and archive_is_occupied(archive_date):
+        raise ValueError(f"日报日期 {archive_date} 与已有归档冲突")
+    set_output(
+        report_date=source_date, archive_date=archive_date, source_date=source_date,
+        paper_count=len(papers), already_published=str(already_published).lower(),
+    )
+    published_state = {**issue, 'report_date': source_date.isoformat(), 'archive_date': archive_date.isoformat()}
     same_issue = (
-        previous.get('paper_signature') == issue['paper_signature']
-        and (DOCS / f"daily_{previous['report_date']}.html").is_file()
+        same_source and report_available and previous.get('paper_signature') == issue['paper_signature']
         and (ROOT / 'latest.tex').is_file()
     )
     if args.scheduled_date and same_issue:
+        if previous != published_state:
+            write_json(STATE_FILE, published_state)
         set_output(result='unchanged')
         print('当天批次已经发布。')
         return
-    existing = None if previous or args.test_mode else legacy_edition(source_date, papers)
-    unchanged = not papers or same_issue or existing
-    if not args.test_mode and not unchanged:
-        same_source = previous.get('source_date') == issue['source_date']
-        if edition.isoformat() <= latest_existing_edition() and not same_source:
-            raise ValueError(f"日报日期 {edition} 与已有归档冲突")
+    unchanged = not papers or same_issue or existing is not None
 
     with TemporaryDirectory(prefix='bluearxiv-') as temporary:
         tmp = Path(temporary)
@@ -226,14 +256,14 @@ def run(args):
                            *checked_at_args, raw_dir=raw_dir)
                 check_output(docs / 'index.html')
                 shutil.copyfile(docs / 'index.html', DOCS / 'index.html')
-            if existing:
-                write_json(STATE_FILE, {**issue, 'report_date': existing})
+            if (same_issue or existing) and previous != published_state:
+                write_json(STATE_FILE, published_state)
             set_output(result='unchanged')
             print('没有需要重新生成的 arXiv 日报')
             return
 
         write_json(raw_dir / PAPERS_FILE, papers)
-        tex = generate_report(raw_dir, docs, edition, source_date, checked_at_args, args.test_mode)
+        tex = generate_report(raw_dir, docs, archive_date, source_date, checked_at_args, args.test_mode)
 
         if args.artifact_dir:
             shutil.copytree(docs, args.artifact_dir / 'docs', dirs_exist_ok=True)
@@ -248,7 +278,7 @@ def run(args):
 
         shutil.copytree(docs, DOCS, dirs_exist_ok=True)
         shutil.copyfile(tex, ROOT / 'latest.tex')
-        write_json(STATE_FILE, {**issue, 'report_date': edition.isoformat()})
+        write_json(STATE_FILE, published_state)
         set_output(result='generated')
 
 
