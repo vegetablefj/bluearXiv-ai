@@ -48,6 +48,17 @@ class ArchiveTests(unittest.TestCase):
         self.assertIn('<time datetime="2026-12-03">2026年12月03日</time>', index)
         self.assertIn('data-date="2026-12-02"', index)
 
+    def test_backfill_gets_its_own_calendar_date_when_legacy_filename_is_in_use(self):
+        legacy = self.write_report("2026-12-02", papers=144, display_date="2026-12-01")
+        generated = self.write_report("2026-12-03", papers=77, display_date="2026-12-02")
+        (self.docs / generated).rename(self.docs / "daily_2026-12-02-backfill.html")
+        backfilled, old_report = generate_html.scan_existing_daily_files(self.docs)
+        self.assertEqual(backfilled["date"].isoformat(), "2026-12-02")
+        self.assertEqual(backfilled["filename"], "daily_2026-12-02-backfill.html")
+        self.assertEqual(backfilled["total_papers"], 77)
+        self.assertEqual(old_report["date"].isoformat(), "2026-12-01")
+        self.assertEqual(old_report["filename"], legacy)
+
     def test_invalid_or_missing_canonicals_leave_report_visible(self):
         self.write_report("2026-11-27")
         self.write_report("2026-11-26", "https://example.com/daily_2026-11-27.html")

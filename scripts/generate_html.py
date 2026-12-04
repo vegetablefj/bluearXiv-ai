@@ -31,7 +31,7 @@ DOCS_DIR = Path(config.PROJECT_ROOT) / "docs"
 CATEGORIES = config.CATEGORIES
 DISPLAY_TIMEZONE = datetime.timezone(datetime.timedelta(hours=8))
 FEATURED_LIMIT = 6
-DAILY_FILENAME = re.compile(r"daily_(\d{4}-\d{2}-\d{2})\.html")
+DAILY_FILENAME = re.compile(r"daily_(\d{4}-\d{2}-\d{2})(?:-backfill)?\.html")
 DISPLAY_DATE = re.compile(r'<time class="edition-date" datetime="(\d{4}-\d{2}-\d{2})">')
 
 # 历史归档只有 HTML。使用原有的标题、精选标记和作者结构读取其索引信息。

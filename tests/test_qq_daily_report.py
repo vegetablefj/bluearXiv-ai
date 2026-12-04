@@ -102,6 +102,16 @@ class QQDailyReportTests(unittest.TestCase):
         self.assertTrue(output.startswith("大家好喵, 今天是2026年12月1日喵!"))
         self.assertIn("http://bluearxiv.cn/daily_2026-12-02.html", output)
 
+    def test_backfilled_date_loads_its_page_instead_of_the_legacy_link(self):
+        original = self.report_path.read_text(encoding="utf-8")
+        (self.docs / "daily_2026-12-01-backfill.html").write_text(original, encoding="utf-8")
+        self.report_path.write_text(original.replace(
+            "<body>", '<body><time class="edition-date" datetime="2026-11-30">2026-11-30</time>'
+        ), encoding="utf-8")
+        code, output, error = self.run_cli()
+        self.assertEqual((code, error), (0, ""))
+        self.assertIn("http://bluearxiv.cn/daily_2026-12-01-backfill.html", output)
+
     def test_no_new_articles_requires_an_explicit_flag(self):
         self.report_path.unlink()
         code, output, error = self.run_cli()

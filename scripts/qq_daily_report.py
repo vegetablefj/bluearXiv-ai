@@ -60,9 +60,15 @@ def read_featured_papers(content: str, featured_titles: dict) -> list[FeaturedPa
 
 
 def load_report(docs_dir: Path, edition_date: date) -> dict:
-    # Older permalinks may have a filename one day later than the edition.
-    for file_date in (edition_date, edition_date + timedelta(days=1)):
-        path = docs_dir / f"daily_{file_date}.html"
+    next_date = edition_date + timedelta(days=1)
+    filenames = {
+        f"daily_{edition_date}.html": edition_date,
+        f"daily_{edition_date}-backfill.html": edition_date,
+        # Older permalinks may have a filename one day later than the edition.
+        f"daily_{next_date}.html": next_date,
+    }
+    for filename, file_date in filenames.items():
+        path = docs_dir / filename
         if not path.is_file():
             continue
         content = path.read_text(encoding="utf-8")

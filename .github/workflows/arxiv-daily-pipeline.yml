@@ -10,6 +10,10 @@ on:
       date:
         description: '预期的北京时间日报日期（YYYY-MM-DD，可选）'
         type: string
+      backfill:
+        description: '从 arXiv 近期公告补录指定日期，只发布历史归档'
+        type: boolean
+        default: false
       test_mode:
         description: '仅生成最多三篇论文的预览，不调用 AI 或发布'
         type: boolean
@@ -45,7 +49,13 @@ jobs:
         env:
           SKIP_FETCH: ${{ inputs.skip_fetch }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          BACKFILL: ${{ inputs.backfill }}
+          REPORT_DATE: ${{ inputs.date }}
         run: |
+          if [[ "$BACKFILL" == true && ( "$SKIP_FETCH" == true || ! "$REPORT_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ) ]]; then
+            echo "::error::补录须指定 YYYY-MM-DD 日期并直接读取 arXiv 近期公告"
+            exit 1
+          fi
           if [[ "$SKIP_FETCH" == true && ! "$SOURCE_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::启用 skip_fetch 时须提供含有 arxiv-source 产物的 source_run_id"
             exit 1
@@ -85,8 +95,16 @@ jobs:
           REPORT_DATE: ${{ inputs.date }}
           SKIP_FETCH: ${{ inputs.skip_fetch }}
           TEST_MODE: ${{ inputs.test_mode }}
+          BACKFILL: ${{ inputs.backfill }}
         run: |
           args=(--artifact-dir "$RUNNER_TEMP/arxiv-report")
+          if [[ "$BACKFILL" == true ]]; then
+            if [[ "$TEST_MODE" == true ]]; then
+              args+=(--test-mode)
+            fi
+            python -m scripts.backfill_daily --date "$REPORT_DATE" "${args[@]}"
+            exit 0
+          fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             read -r check_date check_time <<< "$(TZ=Asia/Shanghai date '+%F %H%M')"
             if [[ "$check_time" < 1323 ]]; then
@@ -127,7 +145,10 @@ jobs:
             > "$RUNNER_TEMP/arxiv-report/qq-preview.txt"
 
       - name: Upload this report
-        if: steps.pipeline.outputs.result == 'generated' || steps.pipeline.outputs.result == 'test'
+        if: >-
+          steps.pipeline.outputs.result == 'generated' ||
+          steps.pipeline.outputs.result == 'backfilled' ||
+          steps.pipeline.outputs.result == 'test'
         uses: actions/upload-artifact@v7
         with:
           name: arxiv-${{ steps.pipeline.outputs.result }}-${{ steps.pipeline.outputs.report_date }}
@@ -138,16 +159,25 @@ jobs:
       - name: Publish successful results to main
         if: >-
           github.ref == 'refs/heads/main' && !inputs.test_mode &&
-          (steps.pipeline.outputs.result == 'generated' || steps.pipeline.outputs.result == 'unchanged')
+          (steps.pipeline.outputs.result == 'generated' ||
+          steps.pipeline.outputs.result == 'backfilled' ||
+          steps.pipeline.outputs.result == 'unchanged')
         id: publish
         env:
           RESULT: ${{ steps.pipeline.outputs.result }}
           REPORT_DATE: ${{ steps.pipeline.outputs.report_date }}
           ARCHIVE_DATE: ${{ steps.pipeline.outputs.archive_date }}
           ALREADY_PUBLISHED: ${{ steps.pipeline.outputs.already_published }}
+          REPORT_FILENAME: ${{ steps.pipeline.outputs.report_filename }}
         run: |
           if [[ "$RESULT" == generated ]]; then
             git add -- docs/ latest.tex data/pipeline_state.json
+          elif [[ "$RESULT" == backfilled ]]; then
+            if [[ "$REPORT_FILENAME" != "daily_${REPORT_DATE}.html" && "$REPORT_FILENAME" != "daily_${REPORT_DATE}-backfill.html" ]]; then
+              echo "::error::补录报告文件名与预期不符"
+              exit 1
+            fi
+            git add -- docs/index.html "docs/$REPORT_FILENAME"
           elif [[ "$RESULT" == unchanged ]]; then
             git add -- docs/index.html
             if [[ -f data/pipeline_state.json ]]; then
@@ -168,6 +198,8 @@ jobs:
               first_report=true
             fi
             message="自动生成: arXiv 日报 $REPORT_DATE [TeX + HTML]"
+          elif [[ "$RESULT" == backfilled ]]; then
+            message="补录 arXiv 日报 $REPORT_DATE"
           else
             message="更新 arXiv 公告检查时间"
           fi
@@ -260,6 +292,7 @@ jobs:
             fi
             case "$RESULT" in
               generated) echo "- 已生成 TeX 和 HTML 日报" ;;
+              backfilled) echo "- 已补录历史日报" ;;
               unchanged) echo "- 未发现需要生成的新日报" ;;
               waiting) echo "- 本轮跳过。尚未到检查时段，或 arXiv 尚未提供当天批次" ;;
               test) echo "- 已生成测试预览" ;;
