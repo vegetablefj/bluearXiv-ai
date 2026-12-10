@@ -99,6 +99,27 @@ class HistoricalMetadataTests(unittest.TestCase):
             'id_list': f'{CROSS_ID}v1,{PRIMARY_ID}v1', 'max_results': 2,
         }, timeout=40)
 
+    def test_atom_rate_limit_falls_back_to_validated_original_abstract_page(self):
+        html = (
+            f'<meta property="og:url" content="https://arxiv.org/abs/{PRIMARY_ID}v1">'
+            '<meta name="citation_title" content="A paper">'
+            '<meta name="citation_abstract" content="The authentic abstract.">'
+            '<div class="authors"><a>A. Author</a></div>'
+        ).encode()
+        session = Mock()
+        session.get.side_effect = [Mock(status_code=429), response(html)]
+
+        with patch.object(historical.time, 'sleep') as sleep:
+            result = historical.fetch_original_metadata(session, [PRIMARY_ID])
+
+        self.assertEqual(result, {PRIMARY_ID: {
+            'title': 'A paper', 'abstract': 'The authentic abstract.', 'authors': ['A. Author'],
+        }})
+        sleep.assert_called_once_with(historical.ATOM_PAUSE)
+        session.get.assert_called_with(f'{historical.ARXIV_BASE_URL}/abs/{PRIMARY_ID}v1', timeout=30)
+        with self.assertRaisesRegex(ValueError, '版本'):
+            historical.parse_abstract_metadata(html.replace(b'v1', b'v2'), PRIMARY_ID)
+
 
 if __name__ == '__main__':
     unittest.main()

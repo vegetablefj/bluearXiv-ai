@@ -91,8 +91,47 @@ def parse_atom_metadata(content: bytes, identifiers: set[str]) -> dict[str, dict
     return papers
 
 
+def parse_abstract_metadata(content: bytes, identifier: str) -> dict:
+    page = BeautifulSoup(content, 'html.parser')
+    version = page.select_one('meta[property="og:url"]')
+    url = urlsplit(version.get('content', '') if version else '')
+    if url.hostname not in {'arxiv.org', 'www.arxiv.org'} or url.path != f'/abs/{identifier}v1':
+        raise ValueError(f'arXiv 摘要页返回的论文或版本与 {identifier}v1 不符')
+
+    title = page.select_one('meta[name="citation_title"]')
+    abstract = page.select_one('meta[name="citation_abstract"]')
+    title = title.get('content', '').strip() if title else ''
+    abstract = abstract.get('content', '').strip() if abstract else ''
+    authors = [author.get_text(' ', strip=True) for author in page.select('.authors a')]
+    if not title or not abstract or not authors or not all(authors):
+        raise ValueError(f'arXiv 摘要页缺少 {identifier} 的标题、作者或摘要')
+    return {'title': title, 'abstract': abstract, 'authors': authors}
+
+
+def fetch_original_metadata(session, identifiers):
+    metadata = {}
+    for offset in range(0, len(identifiers), ATOM_BATCH_SIZE):
+        if offset:
+            time.sleep(ATOM_PAUSE)
+        batch = identifiers[offset:offset + ATOM_BATCH_SIZE]
+        response = session.get(ATOM_API, params={
+            'id_list': ','.join(f'{identifier}v1' for identifier in batch), 'max_results': len(batch),
+        }, timeout=40)
+        if response.status_code == 429:
+            print('arXiv Atom 接口限流，改为按间隔读取原始版本摘要页。', flush=True)
+            for identifier in identifiers[offset:]:
+                time.sleep(ATOM_PAUSE)
+                page = session.get(f'{ARXIV_BASE_URL}/abs/{identifier}v1', timeout=30)
+                page.raise_for_status()
+                metadata[identifier] = parse_abstract_metadata(page.content, identifier)
+            break
+        response.raise_for_status()
+        metadata.update(parse_atom_metadata(response.content, set(batch)))
+    return metadata
+
+
 def fetch_historical_issue(day: date) -> tuple[date, dict[str, list[dict]]]:
-    """Read one dated batch from `/recent` and obtain its v1 abstracts from arXiv Atom."""
+    """Read one dated batch from `/recent` and obtain its v1 abstracts."""
     category_listings = {}
     all_categories = {}
     with requests.Session() as session:
@@ -107,17 +146,7 @@ def fetch_historical_issue(day: date) -> tuple[date, dict[str, list[dict]]]:
                 if all_categories.setdefault(identifier, subjects) != subjects:
                     raise ValueError(f'arXiv 近期列表对 {identifier} 的学科信息不一致')
 
-        metadata = {}
-        identifiers = sorted(all_categories)
-        for offset in range(0, len(identifiers), ATOM_BATCH_SIZE):
-            if offset:
-                time.sleep(ATOM_PAUSE)
-            batch = identifiers[offset:offset + ATOM_BATCH_SIZE]
-            response = session.get(ATOM_API, params={
-                'id_list': ','.join(f'{identifier}v1' for identifier in batch), 'max_results': len(batch),
-            }, timeout=40)
-            response.raise_for_status()
-            metadata.update(parse_atom_metadata(response.content, set(batch)))
+        metadata = fetch_original_metadata(session, sorted(all_categories))
 
     fetched_at = datetime.now(timezone.utc).isoformat()
     papers = {identifier: {'id': identifier, **metadata[identifier], 'categories': subjects, 'fetched_at': fetched_at}

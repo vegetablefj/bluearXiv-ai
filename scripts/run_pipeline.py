@@ -183,9 +183,9 @@ def run(args):
             set_output(cache_ready='true')
 
     source_date = parse_date(issue['source_date'])
-    if args.scheduled_date and source_date != args.scheduled_date:
+    if args.scheduled_date and source_date > args.scheduled_date:
         set_output(source_date=source_date, result='waiting')
-        print(f"当前 arXiv 批次是 {source_date}，等待北京时间 {args.scheduled_date} 的批次。")
+        print(f"当前 arXiv 批次 {source_date} 晚于北京时间 {args.scheduled_date}。")
         return
     if args.date and args.date != source_date:
         raise ValueError(f"请求的日报日期是 {args.date}，当前源公告对应北京时间 {source_date}")
@@ -202,6 +202,10 @@ def run(args):
         previous_source = parse_date(previous['source_date'])
         previous_archive = parse_date(previous.get('archive_date', previous['report_date']))
         if source_date < previous_source:
+            if args.scheduled_date:
+                set_output(source_date=source_date, result='waiting')
+                print(f"当前 arXiv 批次 {source_date} 早于已发布批次 {previous_source}。")
+                return
             raise ValueError(f"arXiv 公告 {source_date} 早于已发布的 {previous_source}")
 
     same_source = source_date == previous_source
@@ -234,7 +238,7 @@ def run(args):
         if previous != published_state:
             write_json(STATE_FILE, published_state)
         set_output(result='unchanged')
-        print('当天批次已经发布。')
+        print('该批次已经发布。')
         return
     unchanged = not papers or same_issue or existing is not None
 
@@ -285,7 +289,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--date', type=parse_date, help='预期的北京时间日报日期 (YYYY-MM-DD)')
-    parser.add_argument('--scheduled-date', type=parse_date, help='定时检查要求的当天 arXiv 批次日期 (YYYY-MM-DD)')
+    parser.add_argument('--scheduled-date', type=parse_date, help='定时检查的北京时间日期上限 (YYYY-MM-DD)')
     parser.add_argument('--cache-dir', type=Path, help='从指定目录读取同一次运行的源公告缓存')
     parser.add_argument('--cache-output-dir', type=Path, help='写入本次成功抓取的源公告缓存')
     parser.add_argument('--artifact-dir', type=Path, help='保存本次生成的 TeX、HTML 文件')

@@ -106,13 +106,7 @@ jobs:
             exit 0
           fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            read -r check_date check_time <<< "$(TZ=Asia/Shanghai date '+%F %H%M')"
-            if [[ "$check_time" < 1323 ]]; then
-              echo "result=waiting" >> "$GITHUB_OUTPUT"
-              echo "尚未到北京时间 13:23，跳过延迟触发的定时任务。"
-              exit 0
-            fi
-            args+=(--scheduled-date "$check_date")
+            args+=(--scheduled-date "$(TZ=Asia/Shanghai date +%F)")
           fi
           if [[ "$SKIP_FETCH" == true ]]; then
             args+=(--cache-dir "$RUNNER_TEMP/arxiv-cache")
@@ -294,7 +288,7 @@ jobs:
               generated) echo "- 已生成 TeX 和 HTML 日报" ;;
               backfilled) echo "- 已补录历史日报" ;;
               unchanged) echo "- 未发现需要生成的新日报" ;;
-              waiting) echo "- 本轮跳过。尚未到检查时段，或 arXiv 尚未提供当天批次" ;;
+              waiting) echo "- 本轮跳过。源批次超出北京时间日期范围，或早于已发布批次" ;;
               test) echo "- 已生成测试预览" ;;
               *) echo "- 未完成日报处理" ;;
             esac

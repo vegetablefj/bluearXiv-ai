@@ -87,8 +87,17 @@ class PublicationTests(unittest.TestCase):
         tex.write_text("new TeX", encoding="utf-8")
         return tex
 
-    def test_scheduled_check_waits_when_latest_announcement_is_stale(self):
+    def test_delayed_schedule_publishes_yesterdays_unpublished_announcement(self):
         self.args.scheduled_date = date(2026, 11, 27)
+        with patch.object(pipeline, "generate_report", side_effect=self.generate) as generate_report:
+            pipeline.run(self.args)
+        self.assertEqual(generate_report.call_args.args[2:4], (SOURCE_DATE, SOURCE_DATE))
+        self.assert_publication_output(SOURCE_DATE, SOURCE_DATE)
+        pipeline.set_output.assert_called_with(result="generated")
+        self.assertEqual(pipeline.read_json(self.state)["source_date"], str(SOURCE_DATE))
+
+    def test_scheduled_check_waits_when_source_is_from_a_future_date(self):
+        self.args.scheduled_date = date(2026, 11, 25)
         with patch.object(pipeline, "run_script") as run_script:
             pipeline.run(self.args)
         run_script.assert_not_called()
@@ -96,8 +105,19 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(self.index.read_text(encoding="utf-8"), "previous index")
         self.assertFalse(self.state.exists())
 
+    def test_scheduled_check_leaves_newer_publication_intact(self):
+        self.args.scheduled_date = LEGACY_ARCHIVE_DATE
+        newer = {**pipeline.issue_metadata(LEGACY_ARCHIVE_DATE, [PAPER]),
+                 "report_date": str(LEGACY_ARCHIVE_DATE)}
+        pipeline.write_json(self.state, newer)
+        with patch.object(pipeline, "run_script") as run_script:
+            pipeline.run(self.args)
+        run_script.assert_not_called()
+        pipeline.set_output.assert_called_once_with(source_date=SOURCE_DATE, result="waiting")
+        self.assertEqual(pipeline.read_json(self.state), newer)
+
     def test_scheduled_fallback_keeps_the_first_published_issue(self):
-        self.args.scheduled_date = SOURCE_DATE
+        self.args.scheduled_date = LEGACY_ARCHIVE_DATE
         pipeline.write_json(self.state, {
             **pipeline.issue_metadata(SOURCE_DATE, [PAPER]), "report_date": str(LEGACY_ARCHIVE_DATE),
         })
