@@ -114,11 +114,14 @@ def fetch_original_metadata(session, identifiers):
         if offset:
             time.sleep(ATOM_PAUSE)
         batch = identifiers[offset:offset + ATOM_BATCH_SIZE]
-        response = session.get(ATOM_API, params={
-            'id_list': ','.join(f'{identifier}v1' for identifier in batch), 'max_results': len(batch),
-        }, timeout=40)
-        if response.status_code == 429:
-            print('arXiv Atom 接口限流，改为按间隔读取原始版本摘要页。', flush=True)
+        try:
+            response = session.get(ATOM_API, params={
+                'id_list': ','.join(f'{identifier}v1' for identifier in batch), 'max_results': len(batch),
+            }, timeout=40)
+        except (requests.Timeout, requests.ConnectionError):
+            response = None
+        if response is None or response.status_code in {429, 500, 502, 503, 504}:
+            print('arXiv Atom 接口暂不可用，改为按间隔读取原始版本摘要页。', flush=True)
             for identifier in identifiers[offset:]:
                 time.sleep(ATOM_PAUSE)
                 page = session.get(f'{ARXIV_BASE_URL}/abs/{identifier}v1', timeout=30)
