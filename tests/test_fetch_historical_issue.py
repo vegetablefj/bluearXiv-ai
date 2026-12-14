@@ -60,6 +60,48 @@ class HistoricalListingTests(unittest.TestCase):
                 historical.parse_recent_listing(invalid.encode(), DAY, 'math.AG')
 
 
+class RecentAnnouncementsTests(unittest.TestCase):
+    def fetch(self, ag, rt):
+        with (
+            patch.object(historical, 'CATEGORIES', {'AG': 'math.AG', 'RT': 'math.RT'}),
+            patch.object(historical.requests, 'Session') as session,
+            patch.object(historical.time, 'sleep'),
+            patch.object(historical, 'fetch_original_metadata') as metadata,
+        ):
+            get = session.return_value.__enter__.return_value.get
+            get.side_effect = [response(ag.encode()), response(rt.encode())]
+            listings = historical.fetch_recent_listings()
+            self.assertEqual([call.args[0] for call in get.call_args_list], [
+                f'{historical.ARXIV_BASE_URL}/list/math.AG/recent',
+                f'{historical.ARXIV_BASE_URL}/list/math.RT/recent',
+            ])
+            metadata.assert_not_called()
+            return listings
+
+    def test_uses_five_actual_announcements_across_the_weekend_and_preserves_empty_sections(self):
+        dates = ['Tue, 1 Dec 2026', 'Wed, 2 Dec 2026', 'Thu, 3 Dec 2026',
+                 'Fri, 4 Dec 2026', 'Mon, 7 Dec 2026', 'Tue, 8 Dec 2026']
+        ag = ''.join(dated_section(listing_entry(f'2612.{10000 + n}', ['math.AG']), 1, 1, day)
+                     for n, day in enumerate(dates))
+        rt = ''.join(dated_section('', 0, 0, day) for day in reversed(dates))
+        listings = self.fetch(ag, rt)
+        self.assertEqual(list(listings), [date(2026, 12, day) for day in (8, 7, 4, 3, 2)])
+        self.assertEqual(listings[DAY], {'AG': {'2612.10001': ['math.AG']}, 'RT': {}})
+
+    def test_incomplete_missing_and_duplicate_days_are_deferred_individually(self):
+        good = dated_section('', 0, 0)
+        missing = dated_section('', 0, 0, 'Thu, 3 Dec 2026')
+        partial = dated_section('', 0, 1, 'Fri, 4 Dec 2026')
+        duplicate = dated_section('', 0, 0, 'Mon, 7 Dec 2026')
+        ag = good + missing + partial + duplicate + duplicate
+        rt = good + dated_section('', 0, 0, 'Fri, 4 Dec 2026') + duplicate
+        self.assertEqual(self.fetch(ag, rt), {DAY: {'AG': {}, 'RT': {}}})
+
+    def test_no_shared_announcement_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, '没有所有跟踪学科'):
+            self.fetch(dated_section('', 0, 0), dated_section('', 0, 0, 'Thu, 3 Dec 2026'))
+
+
 class HistoricalMetadataTests(unittest.TestCase):
     def test_validates_versions_and_requires_complete_metadata(self):
         valid = atom_entry(PRIMARY_ID)

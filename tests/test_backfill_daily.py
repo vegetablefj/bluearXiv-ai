@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -5,7 +6,7 @@ from argparse import Namespace
 from contextlib import ExitStack
 from datetime import date
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from scripts import backfill_daily as backfill
 from scripts import generate_html
@@ -67,8 +68,10 @@ class BackfillTests(unittest.TestCase):
         self.assertTrue(generate_html.generate_index_html(output_dir=directory))
 
     def generate_report(self, raw_dir, docs, archive_date, source_date, checked_at_args, test_mode):
-        self.assertEqual((archive_date, source_date, checked_at_args), (DAY, DAY, []))
-        papers = self.papers[:3] if test_mode else self.papers
+        self.assertEqual((archive_date, checked_at_args), (source_date, []))
+        papers = json.loads((raw_dir / backfill.PAPERS_FILE).read_text(encoding="utf-8"))
+        if test_mode:
+            papers = papers[:3]
         categories = {"math.AG": papers}
         backfill.write_json(raw_dir / "all_papers_feedback.json", papers)
         backfill.write_json(raw_dir / "categorized_papers.json", categories)
@@ -149,6 +152,81 @@ class BackfillTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "与请求的"):
             backfill.run(self.args)
         self.generate.assert_not_called()
+
+    @patch.object(backfill, "fetch_recent_listings")
+    @patch.object(backfill, "hydrate_issue")
+    def test_recovery_preserves_success_and_retries_only_missing_issues(self, hydrate, recent):
+        first = date(2026, 12, 1)
+        third = date(2026, 12, 3)
+        older = {**PAPER, "id": "2612.11111"}
+        earlier = {"math.AG": {older["id"]: ["math.AG"]}}
+        second = {"math.AG": {p["id"]: ["math.AG"] for p in self.papers}}
+        recent.return_value = {
+            LATEST: {"math.AG": {"2612.23456": ["math.AG"]}},
+            third: {"math.AG": {"2612.33333": ["math.AG"]}},
+            DAY: second, first: earlier,
+        }
+        legacy = self.docs / "daily_2026-12-04.html"
+        legacy.write_text(self.html(None, "2612.33333", "Legacy edition"), encoding="utf-8")
+        protected = {**self.protect_files(), legacy: legacy.read_bytes()}
+        hydrate.side_effect = [
+            backfill.requests.Timeout("temporary error"),
+            (DAY, {"math.AG": self.papers}),
+            (first, {"math.AG": [older]}),
+        ]
+        days = "2026-12-01 2026-12-02 2026-12-03 2026-12-04"
+        self.assertEqual(backfill.recover_recent(self.args.artifact_dir), 1)
+        self.outputs.assert_called_with(
+            checked_dates=days, recovered_files=f"daily_{DAY}.html", failed_dates=str(first),
+        )
+        self.assertFalse((self.docs / f"daily_{first}.html").exists())
+        second_page = self.docs / f"daily_{DAY}.html"
+        protected[second_page] = second_page.read_bytes()
+        self.assertEqual(backfill.recover_recent(self.args.artifact_dir), 0)
+        self.outputs.assert_called_with(
+            checked_dates=days, recovered_files=f"daily_{first}.html", failed_dates="",
+        )
+        for day in (first, DAY):
+            name = f"daily_{day}.html"
+            self.assertIn(f'href="{name}"', self.index.read_text(encoding="utf-8"))
+            self.assertEqual((self.args.artifact_dir / str(day) / "docs" / name).read_bytes(),
+                             (self.docs / name).read_bytes())
+        protected[self.index] = self.index.read_bytes()
+        self.assertEqual(backfill.recover_recent(self.args.artifact_dir), 0)
+        self.outputs.assert_called_with(checked_dates=days, recovered_files="", failed_dates="")
+        self.assertEqual(hydrate.call_args_list, [call(first, earlier), call(DAY, second), call(first, earlier)])
+        self.assertEqual(self.generate.call_count, 2)
+        self.assert_files_unchanged(protected)
+
+    @patch.object(backfill, "fetch_recent_listings")
+    @patch.object(backfill, "hydrate_issue")
+    def test_recent_preview_is_read_only_and_mismatched_metadata_cannot_publish(self, hydrate, recent):
+        protected = {**self.protect_files(), self.index: self.index.read_bytes()}
+        recent.return_value = {DAY: {"math.AG": {"2612.11111": ["math.AG"]}}}
+        self.assertEqual(backfill.main(["--recent", "--test-mode", "--artifact-dir", str(self.args.artifact_dir)]), 0)
+        hydrate.assert_not_called()
+        hydrate.return_value = DAY, {"math.AG": self.papers}
+        self.assertEqual(backfill.recover_recent(self.args.artifact_dir), 1)
+        self.outputs.assert_called_with(checked_dates=str(DAY), recovered_files="", failed_dates=str(DAY))
+        self.generate.assert_not_called()
+        self.assertFalse(self.args.artifact_dir.exists())
+        self.assert_files_unchanged(protected)
+
+    @patch.object(backfill, "fetch_recent_listings")
+    @patch.object(backfill, "hydrate_issue")
+    def test_verified_empty_latest_batch_allows_recovery_of_intervening_issues(self, hydrate, recent):
+        protected = self.protect_files()
+        missed, empty, future = date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9)
+        listing = {"math.AG": {PAPER["id"]: ["math.AG"]}}
+        recent.return_value = {future: listing, empty: {"math.AG": {}}, missed: listing, LATEST: listing}
+        self.assertEqual(backfill.recover_recent(self.args.artifact_dir), 0)
+        hydrate.assert_not_called()
+        hydrate.return_value = missed, {"math.AG": [PAPER]}
+        self.assertEqual(backfill.main(["--recent", "--artifact-dir", str(self.args.artifact_dir),
+                                        "--empty-issue-date", str(empty)]), 0)
+        hydrate.assert_called_once_with(missed, listing)
+        self.assertTrue((self.docs / f"daily_{missed}.html").exists())
+        self.assert_files_unchanged(protected)
 
     def test_failed_regeneration_leaves_existing_publication_intact(self):
         protected = {**self.protect_files(), self.index: self.index.read_bytes()}

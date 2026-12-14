@@ -15,7 +15,8 @@ else:
     from fetch_paper_ids import ARXIV_BASE_URL, CATEGORIES, REQUEST_DELAY, extract_paper_info
 
 
-RECENT_HEADING = re.compile(r'([A-Za-z]{3}, \d{1,2} [A-Za-z]{3} \d{4}) \(showing ([\d,]+) of ([\d,]+) entries\s*\)')
+RECENT_HEADING = re.compile(r'([A-Za-z]{3}, \d{1,2} [A-Za-z]{3} \d{4}) \(showing ([\d,]+) of ([\d,]+) entr(?:y|ies)\s*\)')
+RECENT_ISSUE_LIMIT = 5
 IDENTIFIER = re.compile(r'(\d{4}\.\d{4,5}|[a-z][a-z0-9.-]*/\d{7})(v[1-9]\d*)?')
 CROSS_LIST = re.compile(r'\(cross-list from ([^)]+)\)')
 ATOM_API = 'https://export.arxiv.org/api/query'
@@ -24,18 +25,29 @@ ATOM_BATCH_SIZE = 50
 ATOM_PAUSE = 3
 
 
-def parse_recent_listing(content: bytes, day: date, category: str) -> dict[str, list[str]]:
-    """Return paper IDs, preserving the primary-first category order from arXiv."""
+def _recent_sections(content: bytes):
+    """Index each dated heading once, retaining duplicates for validation."""
     page = BeautifulSoup(content, 'html.parser')
-    sections = []
+    sections = {}
     for heading in page.select('dl > h3'):
         match = RECENT_HEADING.fullmatch(heading.get_text(' ', strip=True))
-        if match and datetime.strptime(match[1], '%a, %d %b %Y').date() == day:
-            sections.append((heading, int(match[2].replace(',', '')), int(match[3].replace(',', ''))))
-    if len(sections) != 1:
+        if match:
+            day = datetime.strptime(match[1], '%a, %d %b %Y').date()
+            visible, total = (int(count.replace(',', '')) for count in match.group(2, 3))
+            sections.setdefault(day, []).append((heading, visible, total))
+    return sections
+
+
+def parse_recent_listing(content: bytes, day: date, category: str) -> dict[str, list[str]]:
+    """Return paper IDs, preserving the primary-first category order from arXiv."""
+    return _parse_section(_recent_sections(content), day, category)
+
+
+def _parse_section(sections, day, category):
+    if len(sections.get(day, [])) != 1:
         raise ValueError(f'{category}: arXiv 近期列表未提供唯一的 {day} 公告')
 
-    heading, visible, total = sections[0]
+    heading, visible, total = sections[day][0]
     entries = []
     for sibling in heading.next_siblings:
         name = getattr(sibling, 'name', None)
@@ -133,25 +145,55 @@ def fetch_original_metadata(session, identifiers):
     return metadata
 
 
-def fetch_historical_issue(day: date) -> tuple[date, dict[str, list[dict]]]:
-    """Read one dated batch from `/recent` and obtain its v1 abstracts."""
-    category_listings = {}
-    all_categories = {}
+def _fetch_recent_sections():
+    sections = {}
     with requests.Session() as session:
         for name, category in CATEGORIES.items():
-            if category_listings:
+            if sections:
                 time.sleep(REQUEST_DELAY)
             response = session.get(f'{ARXIV_BASE_URL}/list/{category}/recent', params={'show': 2000}, timeout=30)
             response.raise_for_status()
-            listing = parse_recent_listing(response.content, day, category)
-            category_listings[name] = listing
-            for identifier, subjects in listing.items():
-                if all_categories.setdefault(identifier, subjects) != subjects:
-                    raise ValueError(f'arXiv 近期列表对 {identifier} 的学科信息不一致')
+            sections[name] = _recent_sections(response.content)
+            if not sections[name]:
+                raise ValueError(f'{category}: 无法识别 arXiv 近期列表中的公告日期')
+    return sections
 
+
+def _listings_for_day(sections, day):
+    return {name: _parse_section(sections[name], day, category) for name, category in CATEGORIES.items()}
+
+
+def fetch_recent_listings() -> dict[date, dict[str, dict[str, list[str]]]]:
+    """Inspect the latest five announced dates without fetching any abstracts."""
+    sections = _fetch_recent_sections()
+    days = {day for category_sections in sections.values() for day in category_sections}
+    listings = {}
+    for day in sorted(days, reverse=True)[:RECENT_ISSUE_LIMIT]:
+        try:
+            listings[day] = _listings_for_day(sections, day)
+        except ValueError as error:
+            print(f'暂缓补录 {day}，下次运行重新检查。{error}', flush=True)
+    if not listings:
+        raise ValueError('arXiv 近期列表中没有所有跟踪学科都完整的公告批次')
+    return listings
+
+
+def hydrate_issue(day: date, category_listings: dict[str, dict[str, list[str]]]) -> tuple[date, dict[str, list[dict]]]:
+    """Obtain v1 metadata once per distinct paper in a verified announcement."""
+    all_categories = {}
+    for listing in category_listings.values():
+        for identifier, subjects in listing.items():
+            if all_categories.setdefault(identifier, subjects) != subjects:
+                raise ValueError(f'arXiv 近期列表对 {identifier} 的学科信息不一致')
+    with requests.Session() as session:
         metadata = fetch_original_metadata(session, sorted(all_categories))
 
     fetched_at = datetime.now(timezone.utc).isoformat()
     papers = {identifier: {'id': identifier, **metadata[identifier], 'categories': subjects, 'fetched_at': fetched_at}
               for identifier, subjects in all_categories.items()}
     return day, {name: [papers[identifier] for identifier in listing] for name, listing in category_listings.items()}
+
+
+def fetch_historical_issue(day: date) -> tuple[date, dict[str, list[dict]]]:
+    """Read one requested batch, including dates outside the automatic window."""
+    return hydrate_issue(day, _listings_for_day(_fetch_recent_sections(), day))

@@ -37,7 +37,7 @@ concurrency:
 jobs:
   process-papers:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: write
       actions: read
@@ -252,11 +252,53 @@ jobs:
           QQ_BOT_APP_SECRET: ${{ secrets.QQ_BOT_APP_SECRET }}
           QQ_BOT_GROUP_OPENID: ${{ secrets.QQ_BOT_GROUP_OPENID }}
         run: |
-          args=(--date "$REPORT_DATE" --greeting-date "$(TZ=Asia/Shanghai date +%F)" --send)
+          today="$(TZ=Asia/Shanghai date +%F)"
+          if [[ "$REPORT_DATE" != "$today" ]]; then
+            echo "等待网页期间已跨日，跳过上一期 QQ 播报。"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          args=(--date "$REPORT_DATE" --greeting-date "$today" --send)
           if [[ "$QQ_MODE" == no-new ]]; then
             args+=(--no-new-articles)
           fi
           python -m scripts.qq_daily_report "${args[@]}"
+
+      - name: Recover missing recent editions
+        id: recover
+        if: >-
+          github.ref == 'refs/heads/main' && !inputs.test_mode &&
+          !inputs.backfill && !inputs.skip_fetch
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          EMPTY_ISSUE_DATE: ${{ steps.pipeline.outputs.result == 'unchanged' && steps.pipeline.outputs.paper_count == '0' && steps.pipeline.outputs.source_date || '' }}
+        run: |
+          args=(--recent --artifact-dir "$RUNNER_TEMP/arxiv-recovered")
+          if [[ -n "$EMPTY_ISSUE_DATE" ]]; then
+            args+=(--empty-issue-date "$EMPTY_ISSUE_DATE")
+          fi
+          python -m scripts.backfill_daily "${args[@]}"
+
+      - name: Publish recovered editions
+        id: publish_recovered
+        # Publish successful dates even if another date failed in the same scan.
+        if: ${{ !cancelled() && steps.recover.outputs.recovered_files != '' }}
+        env:
+          RECOVERED_FILES: ${{ steps.recover.outputs.recovered_files }}
+        run: |
+          read -ra files <<< "$RECOVERED_FILES"
+          for file in "${files[@]}"; do
+            if [[ ! "$file" =~ ^daily_[0-9]{4}-[0-9]{2}-[0-9]{2}(-backfill)?\.html$ ]]; then
+              echo "::error::补录报告文件名与预期不符"
+              exit 1
+            fi
+            git add -- "docs/$file"
+          done
+          git add -- docs/index.html
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "自动补录 arXiv 历史日报 (${#files[@]} 期)"
+          git push origin HEAD:refs/heads/main
 
       - name: Create workflow summary
         if: always()
@@ -269,6 +311,11 @@ jobs:
           QQ_MODE: ${{ steps.qq_plan.outputs.mode }}
           QQ_PAGES: ${{ steps.qq_pages.outcome }}
           QQ_SEND: ${{ steps.qq_send.outcome }}
+          QQ_STALE: ${{ steps.qq_send.outputs.stale }}
+          CHECKED_DATES: ${{ steps.recover.outputs.checked_dates }}
+          RECOVERED_FILES: ${{ steps.recover.outputs.recovered_files }}
+          FAILED_DATES: ${{ steps.recover.outputs.failed_dates }}
+          RECOVERY_PUBLISH: ${{ steps.publish_recovered.outcome }}
           JOB_STATUS: ${{ job.status }}
         run: |
           {
@@ -295,7 +342,18 @@ jobs:
             if [[ "$PUSHED" == true ]]; then
               echo "- 已推送到 main"
             fi
-            if [[ "$QQ_SEND" == success ]]; then
+            if [[ -n "$CHECKED_DATES" ]]; then
+              echo "- 已检查近期公告：$CHECKED_DATES"
+            fi
+            if [[ "$RECOVERY_PUBLISH" == success ]]; then
+              echo "- 已自动补录并推送：$RECOVERED_FILES"
+            fi
+            if [[ -n "$FAILED_DATES" ]]; then
+              echo "- 补录失败，下次运行重新检查：$FAILED_DATES"
+            fi
+            if [[ "$QQ_STALE" == true ]]; then
+              echo "- QQ 未发送，等待网页期间已跨日"
+            elif [[ "$QQ_SEND" == success ]]; then
               echo "- QQ 已受理本次播报"
             elif [[ "$QQ_SEND" == failure ]]; then
               echo "- QQ 发送失败或未确认，请查看发送步骤。重跑本工作流不会重发"
