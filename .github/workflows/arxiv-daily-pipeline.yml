@@ -7,6 +7,10 @@ on:
     - cron: '23 12 * * 1-5'  # 北京时间 20:23
   workflow_dispatch:
     inputs:
+      external_schedule:
+        description: '外部定时检查（正式运行，当天首次发布会播报 QQ，普通补发请勿勾选）'
+        type: boolean
+        default: false
       date:
         description: '预期的北京时间日报日期（YYYY-MM-DD，可选）'
         type: string
@@ -42,6 +46,7 @@ jobs:
       contents: write
       actions: read
     env:
+      EXTERNAL_SCHEDULE: ${{ github.event_name == 'workflow_dispatch' && inputs.external_schedule && 'true' || 'false' }}
       AI_MODEL_NAME: ${{ inputs.ai_model_name || 'deepseek-chat' }}
 
     steps:
@@ -51,7 +56,12 @@ jobs:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           BACKFILL: ${{ inputs.backfill }}
           REPORT_DATE: ${{ inputs.date }}
+          TEST_MODE: ${{ inputs.test_mode }}
         run: |
+          if [[ "$EXTERNAL_SCHEDULE" == true && ( "$GITHUB_REF" != refs/heads/main || "$TEST_MODE" == true || "$SKIP_FETCH" == true || "$BACKFILL" == true || -n "$REPORT_DATE" || -n "$SOURCE_RUN_ID" ) ]]; then
+            echo "::error::外部定时检查仅适用于 main 的正常日更，不可指定日期、预览、补录或缓存"
+            exit 1
+          fi
           if [[ "$BACKFILL" == true && ( "$SKIP_FETCH" == true || ! "$REPORT_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ) ]]; then
             echo "::error::补录须指定 YYYY-MM-DD 日期并直接读取 arXiv 近期公告"
             exit 1
@@ -105,7 +115,7 @@ jobs:
             python -m scripts.backfill_daily --date "$REPORT_DATE" "${args[@]}"
             exit 0
           fi
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == schedule || "$EXTERNAL_SCHEDULE" == true ]]; then
             args+=(--scheduled-date "$(TZ=Asia/Shanghai date +%F)")
           fi
           if [[ "$SKIP_FETCH" == true ]]; then
@@ -209,7 +219,7 @@ jobs:
         id: qq_plan
         if: >-
           github.ref == 'refs/heads/main' &&
-          github.event_name == 'schedule' &&
+          (github.event_name == 'schedule' || env.EXTERNAL_SCHEDULE == 'true') &&
           github.run_attempt == '1' &&
           (steps.publish.outputs.first_report == 'true' ||
           (github.event.schedule == '23 12 * * 1-5' &&
